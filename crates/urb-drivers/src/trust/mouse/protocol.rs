@@ -150,15 +150,8 @@ pub enum ColorSource {
 /// Hoechste Stufe fuer Helligkeit und Tempo.
 pub const LEVEL_MAX: u8 = 4;
 
-/// Lage der Beleuchtungsfelder im Profilblock.
-mod offsets {
-    /// Nummer des aktiven Effekts.
-    pub const ACTIVE_EFFECT: usize = 0x0F;
-    /// Erster Eintrag der Effekttabelle.
-    pub const RECORDS: usize = 0x40;
-    /// Laenge eines Eintrags.
-    pub const RECORD_LEN: usize = 6;
-}
+/// Laenge eines Eintrags der Effekttabelle.
+pub const RECORD_LEN: usize = 6;
 
 /// Ein Eintrag der Effekttabelle, sechs Byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,7 +165,7 @@ pub struct LightingRecord {
 }
 
 impl LightingRecord {
-    pub fn to_bytes(self) -> [u8; offsets::RECORD_LEN] {
+    pub fn to_bytes(self) -> [u8; RECORD_LEN] {
         let color = limit_blue(self.color);
         [
             self.source as u8,
@@ -196,73 +189,12 @@ pub fn encode_level(value: f32) -> u8 {
 /// begrenzt das die Stromaufnahme der Leuchtdioden. Der Schritt wird
 /// nachgebildet, damit dieselbe Farbe herauskommt wie mit der
 /// Herstellersoftware.
-fn limit_blue(color: Rgb) -> Rgb {
+pub fn limit_blue(color: Rgb) -> Rgb {
     const THRESHOLD: u8 = 100;
     if color.r > THRESHOLD || color.g > THRESHOLD {
         Rgb::new(color.r, color.g, ((color.b as u16 * 6) / 10) as u8)
     } else {
         color
-    }
-}
-
-/// Der Profilblock, 512 Byte.
-///
-/// Vollstaendig ist bislang nur der Beleuchtungsteil. Alles andere, vor allem
-/// DPI-Tabelle und Tastenbelegung, ist noch nicht entschluesselt und bleibt
-/// null. Genau deshalb darf dieser Block noch nicht an das Geraet gehen: die
-/// Maus laesst sich nicht auslesen, ein unvollstaendiger Block wuerde die
-/// betreffenden Einstellungen loeschen.
-#[derive(Debug, Clone)]
-pub struct ProfileBlock {
-    bytes: [u8; PROFILE_LEN],
-}
-
-impl ProfileBlock {
-    /// Ein Block mit den Konstanten, die die Herstellersoftware immer schreibt.
-    pub fn new(profile_index: u8) -> Self {
-        let mut bytes = [0_u8; PROFILE_LEN];
-        bytes[0x00] = profile_index;
-        bytes[0x01] = 0x80;
-        bytes[0x02] = 0x80;
-        bytes[0x03] = 0x80;
-        bytes[0x04] = 0x00;
-        bytes[0x07] = 0x03;
-        bytes[0x0B] = 0x01;
-        bytes[0x0C] = 0x64;
-        Self { bytes }
-    }
-
-    /// Setzt den Effekt, der laufen soll.
-    pub fn set_active_effect(&mut self, effect: MouseEffect) {
-        self.bytes[offsets::ACTIVE_EFFECT] = effect as u8;
-    }
-
-    /// Traegt den Eintrag eines Effekts in die Tabelle ein.
-    ///
-    /// Zwei Eigenheiten der Herstellersoftware werden nachgebildet: der Eintrag
-    /// fuer Aus bleibt vollstaendig null, und beim Verlaufseffekt wird die
-    /// Farbherkunft fest auf den Verlauf gesetzt, egal was eingestellt war.
-    pub fn set_record(&mut self, effect: MouseEffect, record: LightingRecord) {
-        let start = offsets::RECORDS + effect as usize * offsets::RECORD_LEN;
-
-        let bytes = match effect {
-            MouseEffect::Off => [0_u8; offsets::RECORD_LEN],
-            MouseEffect::StreamBreathing => {
-                LightingRecord { source: ColorSource::Stream, ..record }.to_bytes()
-            }
-            _ => record.to_bytes(),
-        };
-
-        self.bytes[start..start + offsets::RECORD_LEN].copy_from_slice(&bytes);
-    }
-
-    pub fn as_bytes(&self) -> &[u8; PROFILE_LEN] {
-        &self.bytes
-    }
-
-    /// Zerlegt den Block in die Pakete, die ueber den Ausgangsendpunkt gehen.
-    pub fn chunks(&self) -> impl Iterator<Item = &[u8]> {
-        self.bytes.chunks(CHUNK_LEN)
     }
 }
 
@@ -328,63 +260,9 @@ mod tests {
         assert_eq!(firmware_effect(EffectKind::Static), Some(MouseEffect::Static));
     }
 
-    #[test]
-    fn records_land_at_their_offset() {
-        let mut block = ProfileBlock::new(0);
-        block.set_record(
-            MouseEffect::Breathing,
-            LightingRecord {
-                source: ColorSource::Custom,
-                brightness: 4,
-                speed: 2,
-                color: Rgb::new(10, 20, 30),
-            },
-        );
 
-        // Dritter Eintrag, also 0x40 plus dreimal sechs
-        let start = 0x40 + 3 * 6;
-        assert_eq!(&block.as_bytes()[start..start + 6], &[0, 4, 2, 10, 20, 30]);
-    }
 
-    #[test]
-    fn the_off_record_stays_empty() {
-        let mut block = ProfileBlock::new(0);
-        block.set_record(
-            MouseEffect::Off,
-            LightingRecord {
-                source: ColorSource::Custom,
-                brightness: 4,
-                speed: 4,
-                color: Rgb::WHITE,
-            },
-        );
 
-        assert_eq!(&block.as_bytes()[0x40..0x46], &[0; 6]);
-    }
-
-    #[test]
-    fn the_stream_effect_forces_its_colour_source() {
-        let mut block = ProfileBlock::new(0);
-        block.set_record(
-            MouseEffect::StreamBreathing,
-            LightingRecord {
-                source: ColorSource::Custom,
-                brightness: 1,
-                speed: 1,
-                color: Rgb::new(1, 2, 3),
-            },
-        );
-
-        let start = 0x40 + 4 * 6;
-        assert_eq!(block.as_bytes()[start], ColorSource::Stream as u8);
-    }
-
-    #[test]
-    fn records_do_not_reach_beyond_their_table() {
-        let last = 0x40 + MouseEffect::MAX_ID as usize * 6 + 6;
-        assert_eq!(last, 0x5E, "die Tabelle endet hinter 0x5D");
-        assert!(last <= PROFILE_LEN);
-    }
 
     #[test]
     fn levels_cover_all_five_steps() {
@@ -419,21 +297,5 @@ mod tests {
         assert_eq!(limit_blue(Rgb::new(100, 100, 200)), Rgb::new(100, 100, 200));
     }
 
-    #[test]
-    fn the_block_splits_into_eight_packets() {
-        let block = ProfileBlock::new(0);
-        let chunks: Vec<&[u8]> = block.chunks().collect();
 
-        assert_eq!(chunks.len(), 8);
-        assert!(chunks.iter().all(|chunk| chunk.len() == CHUNK_LEN));
-    }
-
-    #[test]
-    fn the_constants_of_the_vendor_software_are_present() {
-        let block = ProfileBlock::new(2);
-        assert_eq!(block.as_bytes()[0x00], 2);
-        assert_eq!(&block.as_bytes()[0x01..0x05], &[0x80, 0x80, 0x80, 0x00]);
-        assert_eq!(block.as_bytes()[0x07], 0x03);
-        assert_eq!(&block.as_bytes()[0x0B..0x0D], &[0x01, 0x64]);
-    }
 }
