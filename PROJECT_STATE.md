@@ -211,6 +211,15 @@ Ein Debug-Build sucht die Oberflaeche beim Entwicklungsserver. Zum Entwickeln
 mit selbsttaetigem Neuladen deshalb `npm --prefix ui run dev` in einer zweiten
 Sitzung starten und dann `cargo run -p urblightning`.
 
+Menueeintrag, Symbole und wahlweise eine Verknuepfung auf der Arbeitsflaeche:
+
+```bash
+packaging/desktop/install.sh --desktop
+```
+
+Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
+`~/.local/bin`. Der Aufruf lautet danach schlicht `urblightning`.
+
 ## Regeln fuer dieses Projekt
 
 - Rein oertliche Versionsverwaltung, bis ein Push ausdruecklich angewiesen wird

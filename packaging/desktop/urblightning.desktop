@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=urblightning
+GenericName=RGB-Beleuchtungsverwaltung
+GenericName[en]=RGB lighting control
+Comment=Beleuchtung von Mainboard, Tastatur und Maus steuern
+Comment[en]=Control the lighting of motherboard, keyboard and mouse
+Exec=urblightning
+Icon=urblightning
+Terminal=false
+# Settings ist die Hauptkategorie, HardwareSettings die Unterkategorie dazu.
+# Zwei Hauptkategorien wuerden den Eintrag an zwei Stellen im Menue erscheinen
+# lassen.
+Categories=Settings;HardwareSettings;
+Keywords=RGB;LED;Beleuchtung;Licht;Mystic Light;Lighting;
+
+# Ohne diese Zeile ordnet die Fensterleiste das laufende Fenster dem Eintrag
+# nicht zu und zeigt es als zweites, unbeschriftetes Symbol an. Der Wert ist
+# der erste Teil der WM_CLASS, nachzusehen mit: xprop WM_CLASS
+StartupWMClass=urblightning
+
+# Die Anwendung laeuft im Hintergrund weiter, wenn das Fenster geschlossen wird,
+# und legt sich in den Systemabschnitt der Leiste.
+SingleMainWindow=true

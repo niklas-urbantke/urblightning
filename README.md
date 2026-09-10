@@ -64,11 +64,21 @@ npm --prefix ui run build
 cargo run -p urblightning
 ```
 
-Waehrend der Entwicklung mit selbsttaetigem Neuladen der Oberflaeche:
+Waehrend der Entwicklung mit selbsttaetigem Neuladen der Oberflaeche in einer
+zweiten Sitzung `npm --prefix ui run dev` starten und dann `cargo run -p
+urblightning`. Ein Build ohne das Merkmal `custom-protocol` sucht die
+Oberflaeche beim Entwicklungsserver, statt sie einzubetten.
+
+### In das Anwendungsmenue eintragen
 
 ```bash
-cargo tauri dev
+packaging/desktop/install.sh              # Menueeintrag und Symbole
+packaging/desktop/install.sh --desktop    # zusaetzlich auf die Arbeitsflaeche
 ```
+
+Schreibt ausschliesslich unterhalb von `~/.local`, braucht also keine
+Systemverwalterrechte. Danach laesst sich urblightning aus dem Menue starten
+oder im Terminal einfach mit `urblightning` aufrufen.
 
 ### Nachsehen, was gefunden wird
 
