@@ -314,6 +314,7 @@ fn build_device_info(product_id: u16, model: &str, index: usize, current: &Confi
         transport: "hidraw".to_string(),
         zones,
         capabilities: Capabilities {
+            controllable: true,
             hardware_effects: vec![
                 EffectKind::Off,
                 EffectKind::Static,
@@ -330,6 +331,7 @@ fn build_device_info(product_id: u16, model: &str, index: usize, current: &Confi
             persistent: true,
             min_frame_interval_ms: MIN_FRAME_INTERVAL_MS,
         },
+        note: None,
     }
 }
 

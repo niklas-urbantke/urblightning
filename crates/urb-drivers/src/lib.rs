@@ -16,6 +16,7 @@ pub mod driver;
 pub mod msi;
 pub mod registry;
 pub mod transport;
+pub mod trust;
 
 pub use driver::{DriverFactory, ProbeContext, RgbDevice};
 pub use registry::DeviceRegistry;

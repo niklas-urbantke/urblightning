@@ -1,0 +1,28 @@
+[package]
+name = "urblightning"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "RGB-Beleuchtungsverwaltung fuer Mainboard, Tastatur und Maus"
+
+[lib]
+name = "urblightning_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+urb-core = { workspace = true }
+urb-config = { workspace = true }
+urb-drivers = { workspace = true }
+urb-engine = { workspace = true }
+
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

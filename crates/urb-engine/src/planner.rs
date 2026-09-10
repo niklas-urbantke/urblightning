@@ -51,6 +51,12 @@ pub fn plan(devices: &[DeviceInfo], profile: &Profile) -> Vec<DevicePlan> {
 }
 
 fn plan_device(device: &DeviceInfo, profile: &Profile) -> Option<DevicePlan> {
+    // Erkannte, aber nicht ansteuerbare Geraete bekommen keinen Plan. Sie
+    // wuerden sonst bei jedem Profilwechsel denselben Fehler melden.
+    if !device.capabilities.controllable {
+        return None;
+    }
+
     let assigned: Vec<(usize, EffectSettings)> = device
         .zones
         .iter()
@@ -141,6 +147,7 @@ mod tests {
                 direct_mode,
                 ..Default::default()
             },
+            note: None,
         }
     }
 
@@ -227,6 +234,24 @@ mod tests {
         let plans = plan(&devices, &profile);
         assert_eq!(plans[0].mode, RenderMode::Software);
         assert!(!plans[0].needs_continuous_frames());
+    }
+
+    #[test]
+    fn devices_without_a_known_protocol_are_never_written_to() {
+        let mut info = device("stumm", vec![EffectKind::Static], false);
+        info.capabilities.controllable = false;
+        let mut profile = Profile::new("Test");
+        profile.set_effect(DeviceId::from_raw("stumm"), 0, effect(EffectKind::Static));
+
+        assert!(plan(&[info], &profile).is_empty());
+    }
+
+    #[test]
+    fn a_global_effect_also_spares_uncontrollable_devices() {
+        let mut info = device("stumm", vec![EffectKind::Static], false);
+        info.capabilities.controllable = false;
+
+        assert!(plan(&[info], &Profile::synced("Alles", effect(EffectKind::Static))).is_empty());
     }
 
     #[test]

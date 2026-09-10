@@ -112,6 +112,13 @@ impl Zone {
 /// Was ein Geraet kann. Die Oberflaeche blendet danach Regler aus oder ein.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Capabilities {
+    /// Ob urblightning das Geraet ueberhaupt ansteuern kann.
+    ///
+    /// Falsch bei Geraeten, die zwar erkannt werden, deren Beleuchtungsprotokoll
+    /// aber nicht bekannt ist. Sie erscheinen trotzdem in der Uebersicht, damit
+    /// klar ist, dass sie gesehen wurden, bekommen aber keine Befehle. Der
+    /// Grund steht in [`DeviceInfo::note`].
+    pub controllable: bool,
     /// Effekte, die die Firmware selbst rechnet. Laufen ohne laufende Anwendung weiter.
     pub hardware_effects: Vec<EffectKind>,
     /// Geraet nimmt einzelne Frames entgegen, die Effektmaschine kann darauf zeichnen.
@@ -132,6 +139,7 @@ pub struct Capabilities {
 impl Default for Capabilities {
     fn default() -> Self {
         Self {
+            controllable: true,
             hardware_effects: vec![EffectKind::Static],
             direct_mode: false,
             per_zone_color: true,
@@ -157,6 +165,9 @@ pub struct DeviceInfo {
     pub transport: String,
     pub zones: Vec<Zone>,
     pub capabilities: Capabilities,
+    /// Hinweis fuer die Oberflaeche, etwa warum ein Geraet nicht steuerbar ist.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 impl DeviceInfo {

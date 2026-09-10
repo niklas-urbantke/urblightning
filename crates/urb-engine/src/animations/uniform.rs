@@ -71,13 +71,19 @@ mod tests {
     }
 
     #[test]
-    fn breathing_never_exceeds_the_chosen_colour() {
+    fn breathing_only_dims_the_chosen_colour() {
         let effect = red();
+        let mut brightest = 0;
+
         for step in 0..100 {
             let context = RenderContext::new(step as f32 * 0.05, 1);
-            assert!(breathing(&effect, &context).r <= 255);
-            assert_eq!(breathing(&effect, &context).g, 0);
+            let color = breathing(&effect, &context);
+            // Der Farbton darf sich nicht veraendern, nur die Helligkeit
+            assert_eq!((color.g, color.b), (0, 0));
+            brightest = brightest.max(color.r);
         }
+
+        assert_eq!(brightest, 255, "die volle Helligkeit wurde nie erreicht");
     }
 
     #[test]
