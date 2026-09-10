@@ -23,8 +23,16 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
 Anwendung startet nicht zwangslaeufig auf dem Hauptbildschirm.
 
-Alle drei Geraete werden erkannt und geoeffnet, geprueft am 10.09.2026. Ein
-Effektwechsel laeuft ohne Fehler durch Board und Tastatur.
+Am 10.09.2026 an der Hardware geprueft:
+
+- Alle drei Geraete werden erkannt und geoeffnet.
+- Ein Effektwechsel laeuft fehlerfrei durch Board und Tastatur.
+- Der Direktmodus des Boards laeuft ebenfalls: Funkeln kennt seine Firmware
+  nicht, der Effekt wird also gerechnet und als Einzel-LED-Pakete geschrieben.
+  Ueber Minuten kein Fehler, rund 0,2 Prozent Prozessorlast.
+
+Nicht geprueft ist bisher nur, ob die LEDs mit blossem Auge tatsaechlich das
+Richtige tun. Die Befehle kommen an, die Wirkung ist unbestaetigt.
 
 ## Aufbau
 
