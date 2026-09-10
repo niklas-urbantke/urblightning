@@ -148,6 +148,46 @@
   font-size: var(--font-small);
 }
 
+/* Feste Farbauswahl der Firmware */
+
+.palette {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.palette__label {
+  color: var(--text-secondary);
+}
+
+.palette__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Die Farbe kommt als Variable vom Element, damit hier keine Farbwerte
+   fest eingetragen werden muessen */
+.swatch {
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background-color: var(--swatch-color);
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.swatch:hover {
+  transform: scale(1.08);
+}
+
+.swatch--selected {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent);
+}
+
 /* Zahlenfeld */
 
 .number-field {

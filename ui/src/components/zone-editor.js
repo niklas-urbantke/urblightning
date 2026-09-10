@@ -9,7 +9,13 @@
 import { actions, currentEffect, effectMeta, isSynced } from "../state/store.js";
 import { element, replaceChildren } from "../util/dom.js";
 import { withColorAt } from "../util/color.js";
-import { createColorField, createDirectionToggle, createNumberField, createSlider } from "./controls.js";
+import {
+  createColorField,
+  createDirectionToggle,
+  createNumberField,
+  createPaletteField,
+  createSlider,
+} from "./controls.js";
 import { createEffectPicker } from "./effect-picker.js";
 
 /** Beschriftung der Farbfelder je Position in der Palette. */
@@ -49,7 +55,7 @@ export function createZoneEditor() {
         hardwareEffects: device?.capabilities.hardware_effects ?? [],
         onSelect: (kind) => actions.updateEffect({ kind }),
       }),
-      createColorSection(effect),
+      createColorSection(effect, device),
       createSliderSection(effect),
       zone?.resizable ? createLengthSection(device, zone) : null,
       device?.capabilities.persistent ? createPersistSection(device) : null,
@@ -81,7 +87,7 @@ function createHeading(synced, device, zone) {
   });
 }
 
-function createColorSection(effect) {
+function createColorSection(effect, device) {
   const slots = effectMeta(effect.kind).colorSlots;
 
   if (slots === 0) {
@@ -97,20 +103,38 @@ function createColorSection(effect) {
     });
   }
 
+  // Nur wenn der Effekt tatsaechlich in der Firmware laeuft, gilt deren feste
+  // Farbauswahl. Im Direktmodus rechnet urblightning und kann jeden Farbwert.
+  const palette = device?.capabilities.firmware_palette;
+  const runsInFirmware = device?.capabilities.hardware_effects.includes(effect.kind);
+  const restricted = Boolean(palette && runsInFirmware);
+
   const fields = [];
   for (let slot = 0; slot < slots; slot += 1) {
+    const label = COLOR_LABELS[slot] ?? `Farbe ${slot + 1}`;
+    const color = effect.colors?.[slot] ?? { r: 255, g: 255, b: 255 };
+    const onChange = (next) =>
+      actions.updateEffect({ colors: withColorAt(effect.colors, slot, next) });
+
     fields.push(
-      createColorField({
-        label: COLOR_LABELS[slot] ?? `Farbe ${slot + 1}`,
-        color: effect.colors?.[slot] ?? { r: 255, g: 255, b: 255 },
-        onChange: (color) => actions.updateEffect({ colors: withColorAt(effect.colors, slot, color) }),
-      }),
+      restricted
+        ? createPaletteField({ label, palette, color, onChange })
+        : createColorField({ label, color, onChange }),
     );
   }
 
   return element("section", {
     className: "editor__section",
-    children: [element("h3", { className: "editor__heading", text: "Farben" }), ...fields],
+    children: [
+      element("h3", { className: "editor__heading", text: "Farben" }),
+      restricted
+        ? element("p", {
+            className: "editor__note",
+            text: "Dieses Geraet speichert zu einem Firmware-Effekt nur einen Platz aus einer festen Farbliste. Freie Farben gibt es bei Effekten, die urblightning selbst rechnet.",
+          })
+        : null,
+      ...fields,
+    ],
   });
 }
 

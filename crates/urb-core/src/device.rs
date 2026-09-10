@@ -134,6 +134,15 @@ pub struct Capabilities {
     pub persistent: bool,
     /// Kuerzester sinnvoller Abstand zwischen zwei Frames im Direktmodus.
     pub min_frame_interval_ms: u32,
+    /// Feste Farbauswahl der Firmware, falls sie keine freien Farbwerte annimmt.
+    ///
+    /// Manche Geraete speichern zu einem Effekt nur einen Platz in einer
+    /// eingebauten Farbliste. Eine frei gewaehlte Farbe wird dann auf den
+    /// naechstgelegenen Eintrag gerundet. Die Oberflaeche zeigt in diesem Fall
+    /// die verfuegbaren Farben an, statt eine Genauigkeit vorzutaeuschen, die
+    /// das Geraet nicht hat. Im Direktmodus gilt die Einschraenkung nicht.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub firmware_palette: Option<Vec<crate::color::Rgb>>,
 }
 
 impl Default for Capabilities {
@@ -147,6 +156,7 @@ impl Default for Capabilities {
             hardware_speed: false,
             persistent: false,
             min_frame_interval_ms: 33,
+            firmware_palette: None,
         }
     }
 }

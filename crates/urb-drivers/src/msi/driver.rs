@@ -330,6 +330,8 @@ fn build_device_info(product_id: u16, model: &str, index: usize, current: &Confi
             hardware_speed: true,
             persistent: true,
             min_frame_interval_ms: MIN_FRAME_INTERVAL_MS,
+            // Das Board nimmt freie Farbwerte an, keine feste Auswahl
+            firmware_palette: None,
         },
         note: None,
     }

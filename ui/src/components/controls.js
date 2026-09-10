@@ -108,6 +108,69 @@ export function createColorField({ label, color, onChange }) {
 }
 
 /**
+ * Feste Farbauswahl fuer Geraete, deren Firmware nur eine Liste kennt.
+ *
+ * Statt ein freies Farbfeld anzubieten und die Wahl anschliessend still auf den
+ * naechsten Eintrag zu runden, werden die tatsaechlich moeglichen Farben
+ * gezeigt. Das erspart die Verwunderung, warum ein gewaehltes Tuerkis als Blau
+ * herauskommt.
+ *
+ * @param {object} options - label, palette, color, onChange
+ */
+export function createPaletteField({ label, palette, color, onChange }) {
+  const selected = nearestIndex(palette, color);
+
+  const swatches = palette.map((entry, index) => {
+    const hex = toHex(entry);
+    const swatch = element("button", {
+      className: index === selected ? "swatch swatch--selected" : "swatch",
+      attrs: {
+        type: "button",
+        title: hex,
+        "aria-label": hex,
+        "aria-pressed": index === selected ? "true" : "false",
+      },
+      on: { click: () => onChange(entry) },
+    });
+
+    // Die Palette kommt vom Geraet und ist deshalb nicht im Voraus als
+    // Stilregel formulierbar. Uebergeben wird nur der reine Farbwert als
+    // Variable; wie daraus ein Feld wird, steht vollstaendig im Stylesheet.
+    swatch.style.setProperty("--swatch-color", hex);
+    return swatch;
+  });
+
+  return element("div", {
+    className: "palette",
+    children: [
+      element("span", { className: "palette__label", text: label }),
+      element("div", { className: "palette__swatches", children: swatches }),
+    ],
+  });
+}
+
+/** Der Eintrag der Palette, der einer Farbe am naechsten kommt. */
+function nearestIndex(palette, color) {
+  if (!color) {
+    return 0;
+  }
+
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  palette.forEach((entry, index) => {
+    const distance =
+      (entry.r - color.r) ** 2 + (entry.g - color.g) ** 2 + (entry.b - color.b) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = index;
+    }
+  });
+
+  return best;
+}
+
+/**
  * Umschalter fuer die Laufrichtung.
  *
  * @param {object} options - value, disabled, onChange
