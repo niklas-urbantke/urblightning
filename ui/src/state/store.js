@@ -1,0 +1,233 @@
+/**
+ * Der Zustand der Oberflaeche.
+ *
+ * Ein einziger Speicher mit Abonnements. Wer etwas aendert, ruft eine Aktion
+ * auf, die Aktion schreibt in die Anwendung und aktualisiert danach den
+ * Zustand. Die Bestandteile der Oberflaeche lesen nur und zeichnen sich neu.
+ *
+ * Der Zustand der Hardware kommt immer aus der Anwendung zurueck und wird nie
+ * in der Oberflaeche vorweggenommen. Ein Regler, der schon leuchtet, obwohl das
+ * Geraet den Befehl abgelehnt hat, waere schlimmer als ein kurzer Verzug.
+ */
+
+import { backend, BackendError } from "../api/backend.js";
+
+/** Effektarten in der Reihenfolge, in der die Oberflaeche sie anbietet. */
+export const EFFECTS = [
+  { kind: "off", label: "Aus", colorSlots: 0 },
+  { kind: "static", label: "Statisch", colorSlots: 1 },
+  { kind: "breathing", label: "Atmen", colorSlots: 1 },
+  { kind: "color_cycle", label: "Farbwechsel", colorSlots: 0 },
+  { kind: "rainbow", label: "Regenbogen", colorSlots: 0 },
+  { kind: "wave", label: "Welle", colorSlots: 2 },
+  { kind: "flash", label: "Blitz", colorSlots: 1 },
+  { kind: "twinkle", label: "Funkeln", colorSlots: 1 },
+];
+
+export function effectMeta(kind) {
+  return EFFECTS.find((entry) => entry.kind === kind) ?? EFFECTS[1];
+}
+
+const DEFAULT_EFFECT = {
+  kind: "static",
+  colors: [{ r: 0, g: 120, b: 255 }],
+  speed: 0.5,
+  brightness: 1.0,
+  direction: "forward",
+};
+
+const state = {
+  devices: [],
+  failures: [],
+  profile: null,
+  profileNames: [],
+  settings: null,
+  /** Aktuell bearbeitete Zone, oder null wenn die Sammelansicht aktiv ist. */
+  selection: null,
+  notice: null,
+  loading: true,
+};
+
+const listeners = new Set();
+
+export function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function emit() {
+  for (const listener of listeners) {
+    listener(state);
+  }
+}
+
+export function getState() {
+  return state;
+}
+
+function setNotice(text, tone = "info") {
+  state.notice = text ? { text, tone } : null;
+}
+
+/**
+ * Fuehrt eine Aktion aus und faengt Fehler als Hinweis ab.
+ *
+ * Ein fehlgeschlagener Hardwarezugriff darf die Oberflaeche nicht anhalten.
+ * Der Hinweis erklaert, was nicht geklappt hat, alles andere bleibt bedienbar.
+ */
+async function guard(action) {
+  try {
+    await action();
+    setNotice(null);
+  } catch (error) {
+    if (error instanceof BackendError && error.permissionProblem) {
+      setNotice(
+        "Kein Zugriff auf die Geraete. Einmalig ausfuehren: sudo packaging/udev/install.sh",
+        "error",
+      );
+    } else {
+      setNotice(error.message, "error");
+    }
+  }
+  emit();
+}
+
+/** Liest Geraete, Profil und Einstellungen frisch aus der Anwendung. */
+export async function refresh() {
+  const [overview, profile, profileNames, settings] = await Promise.all([
+    backend.listDevices(),
+    backend.getWorkingProfile(),
+    backend.listProfiles(),
+    backend.getSettings(),
+  ]);
+
+  state.devices = overview.devices;
+  state.failures = overview.failures;
+  state.profile = profile;
+  state.profileNames = profileNames;
+  state.settings = settings;
+  state.loading = false;
+
+  // Eine Auswahl auf ein inzwischen abgezogenes Geraet muss verschwinden
+  if (state.selection && !findDevice(state.selection.device)) {
+    state.selection = null;
+  }
+
+  emit();
+}
+
+export function findDevice(deviceId) {
+  return state.devices.find((device) => device.id === deviceId) ?? null;
+}
+
+/** Ob gerade alle Geraete gemeinsam eingestellt werden. */
+export function isSynced() {
+  return Boolean(state.profile?.global_effect);
+}
+
+/**
+ * Der Effekt, der gerade bearbeitet wird.
+ *
+ * In der Sammelansicht ist das der globale Effekt, sonst der Effekt der
+ * gewaehlten Zone. Ist fuer die Zone noch nichts eingestellt, kommt eine
+ * Voreinstellung, damit die Regler nicht leer bleiben.
+ */
+export function currentEffect() {
+  if (isSynced()) {
+    return state.profile.global_effect;
+  }
+  if (!state.selection) {
+    return null;
+  }
+
+  const device = state.profile?.devices?.[state.selection.device];
+  return device?.zones?.[state.selection.zoneIndex] ?? { ...DEFAULT_EFFECT };
+}
+
+export function selectZone(deviceId, zoneIndex) {
+  state.selection = { device: deviceId, zoneIndex };
+  emit();
+}
+
+export const actions = {
+  /** Schaltet zwischen Sammelansicht und Einzelzonen um. */
+  async setSynced(enabled) {
+    await guard(async () => {
+      if (enabled) {
+        await backend.setGlobalEffect(currentEffect() ?? { ...DEFAULT_EFFECT });
+        state.selection = null;
+      } else {
+        await backend.clearGlobalEffect();
+      }
+      await refresh();
+    });
+  },
+
+  /** Schreibt den bearbeiteten Effekt, gemischt aus alten und neuen Werten. */
+  async updateEffect(changes) {
+    const base = currentEffect();
+    if (!base) {
+      return;
+    }
+    const effect = { ...base, ...changes };
+
+    await guard(async () => {
+      if (isSynced()) {
+        await backend.setGlobalEffect(effect);
+      } else {
+        await backend.setZoneEffect(state.selection.device, state.selection.zoneIndex, effect);
+      }
+      await refresh();
+    });
+  },
+
+  async setZoneLedCount(deviceId, zoneIndex, ledCount) {
+    await guard(async () => {
+      await backend.setZoneLedCount(deviceId, zoneIndex, ledCount);
+      await refresh();
+    });
+  },
+
+  async blackout() {
+    await guard(async () => {
+      await backend.blackout();
+      await refresh();
+    });
+  },
+
+  async loadProfile(name) {
+    await guard(async () => {
+      await backend.loadProfile(name);
+      await refresh();
+      setNotice(`Profil ${name} geladen`, "success");
+    });
+  },
+
+  async saveProfile(name) {
+    await guard(async () => {
+      await backend.saveProfile(name);
+      await refresh();
+      setNotice(`Profil ${name} gespeichert`, "success");
+    });
+  },
+
+  async deleteProfile(name) {
+    await guard(async () => {
+      await backend.deleteProfile(name);
+      await refresh();
+      setNotice(`Profil ${name} geloescht`, "success");
+    });
+  },
+
+  async persistDevice(deviceId) {
+    await guard(async () => {
+      await backend.persistDevice(deviceId);
+      setNotice("Einstellungen im Geraet gespeichert", "success");
+    });
+  },
+
+  dismissNotice() {
+    setNotice(null);
+    emit();
+  },
+};

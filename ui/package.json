@@ -1,0 +1,18 @@
+{
+  "name": "urblightning-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Oberflaeche von urblightning",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "vite": "^6"
+  }
+}

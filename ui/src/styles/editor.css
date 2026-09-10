@@ -1,0 +1,98 @@
+/* Der Editor auf der rechten Seite. */
+
+.editor__placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.editor__header {
+  margin-bottom: var(--space-5);
+}
+
+.editor__title {
+  font-size: var(--font-heading);
+}
+
+.editor__subtitle {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.editor__section {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-medium);
+  background-color: var(--surface-raised);
+}
+
+/* Fuer Bereiche, die man selten und mit Bedacht benutzt */
+.editor__section--muted {
+  border-style: dashed;
+  background-color: transparent;
+}
+
+.editor__heading {
+  margin-bottom: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--font-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.editor__note {
+  margin-bottom: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.effect-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-2);
+}
+
+.effect {
+  position: relative;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background-color: var(--surface-overlay);
+  text-align: left;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.effect:hover {
+  background-color: var(--surface-hover);
+}
+
+.effect--selected {
+  border-color: var(--accent);
+  background-color: rgba(76, 141, 255, 0.16);
+}
+
+.effect__label {
+  font-weight: 500;
+}
+
+/* Der Punkt kennzeichnet Effekte, die das Geraet selbst rechnet */
+.effect__firmware {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--success);
+}
+
+.effect-picker__legend {
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}

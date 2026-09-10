@@ -5,6 +5,7 @@ members = [
     "crates/urb-config",
     "crates/urb-drivers",
     "crates/urb-engine",
+    "src-tauri",
 ]
 
 [workspace.package]

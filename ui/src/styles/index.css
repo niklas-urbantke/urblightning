@@ -1,0 +1,16 @@
+/*
+ * Sammelstelle aller Stildateien.
+ *
+ * Die Reihenfolge ist bedeutsam: erst die Werte, dann die Grundlagen, dann der
+ * Aufbau, zuletzt die einzelnen Bereiche. So ueberschreibt Spezielleres immer
+ * Allgemeineres, ohne dass es dafuer Gewichtungstricks braucht.
+ */
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./profile-bar.css";
+@import "./notice.css";
+@import "./device-list.css";
+@import "./editor.css";
+@import "./controls.css";

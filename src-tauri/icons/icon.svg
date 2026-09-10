@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="spectrum" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff2d55"/>
+      <stop offset="25%" stop-color="#ff9f0a"/>
+      <stop offset="50%" stop-color="#32d74b"/>
+      <stop offset="75%" stop-color="#0a84ff"/>
+      <stop offset="100%" stop-color="#bf5af2"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b2f3a"/>
+      <stop offset="100%" stop-color="#14161c"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#plate)"/>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="url(#spectrum)" stroke-width="14"/>
+
+  <path d="M286 76 L150 286 h84 l-32 150 L370 226 h-88 z" fill="url(#spectrum)"/>
+</svg>
