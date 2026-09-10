@@ -66,6 +66,7 @@ export function createZoneEditor() {
     replaceChildren(
       root,
       createHeading(synced, device, zone),
+      device?.note ? createDeviceNote(device.note) : null,
       createEffectPicker({
         selected: effect.kind,
         // In der Sammelansicht gibt es kein einzelnes Geraet, dessen Firmware
@@ -105,6 +106,22 @@ function createHeading(synced, device, zone) {
     children: [
       element("h2", { className: "editor__title", text: title }),
       element("p", { className: "editor__subtitle", text: subtitle }),
+    ],
+  });
+}
+
+/**
+ * Eigenheiten des gewaehlten Geraets.
+ *
+ * Steht ueber den Reglern, weil es erklaert, warum manche davon anders wirken
+ * als erwartet. In der Geraeteliste stuende derselbe Text im Weg.
+ */
+function createDeviceNote(text) {
+  return element("div", {
+    className: "alert alert--info editor__section",
+    children: [
+      element("span", { className: "alert__icon", children: [icon("info")] }),
+      element("div", { children: [element("p", { text })] }),
     ],
   });
 }

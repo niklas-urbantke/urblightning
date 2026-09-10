@@ -3,7 +3,7 @@
 Diese Datei ist die Wahrheit ueber den Stand des Projekts. Sie wird bei jeder
 Aenderung mitgefuehrt. Wer neu dazukommt, braucht ausser diesem Repo nichts.
 
-Stand: 10.09.2026
+Stand: 10.09.2026, nach der ersten Pruefung an der echten Hardware.
 
 ## Was das Projekt ist
 
@@ -15,12 +15,16 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 
 | Bauteil | Bezeichnung | USB-Kennung | Stand |
 | --- | --- | --- | --- |
-| Mainboard | MSI MPG B550 Gaming Plus (MS-7C56) | 1462:7C56 | angesteuert |
-| Tastatur | Trust GXT 871 ZORA | 145F:0348 | angesteuert |
+| Mainboard | MSI MPG B550 Gaming Plus (MS-7C56) | 1462:7C56 | angesteuert, vier Zonen |
+| Tastatur | Trust GXT 871 ZORA | 145F:0348 | angesteuert, nur schreibend |
 | Maus | Trust GXT 923 YBAR | 145F:030F | erkannt, Protokoll fehlt |
 | Grafikkarte | AMD Radeon RX 9060 XT (Navi 44) | PCI 2d:00.0 | keine Beleuchtung |
 
-Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11.
+Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
+Anwendung startet nicht zwangslaeufig auf dem Hauptbildschirm.
+
+Alle drei Geraete werden erkannt und geoeffnet, geprueft am 10.09.2026. Ein
+Effektwechsel laeuft ohne Fehler durch Board und Tastatur.
 
 ## Aufbau
 
@@ -85,6 +89,28 @@ Firmware-Reihe heisst dort Strike.
 - Die Firmware kennt nur sieben feste Farben, keine freien Farbwerte. Freie
   Farben gibt es nur im Direktmodus.
 
+**Am Geraet gemessen und deshalb entscheidend:**
+
+- **Die Tastatur beantwortet keinen einzigen Lesebefehl.** Getestet wurden alle
+  Report-Kennungen von 0x01 bis 0x08 in neun verschiedenen Laengen, mit und ohne
+  vorangehende Anforderung, dazu der Weg ueber den Eingabebericht. Jeder Versuch
+  wird vom Geraet abgewiesen. Ein Lesen-Aendern-Schreiben ist unmoeglich, der
+  Zustand wird als Schattenkopie im Prozess gefuehrt.
+- Als Nebenwirkung setzt jeder Schreibvorgang die Sperre der Windows-Taste
+  zurueck: sie steht im selben Block, und ihr bisheriger Wert ist nicht
+  ermittelbar.
+- Schreiben funktioniert dagegen zuverlaessig, zweihundert Pakete am Stueck ohne
+  Fehler. Ein abgewiesener Lesebefehl blockiert den Schreibweg nicht.
+- Das Geraet quittiert jedes Kommando mit neun Byte auf dem Eingabeendpunkt:
+  `04 07 <kommando> <argument> 00 00 01 f0 00`. Das ist die einzige Rueckmeldung
+  ueberhaupt und wird zur Erkennung verwendet.
+- Ein vollstaendiges Paket dauert 67 Millisekunden, weil der gesamte Verkehr
+  ueber den Steuerendpunkt bei voller Geschwindigkeit mit acht Byte je Paket
+  laeuft. Selbst gerechnete Effekte laufen deshalb mit knapp fuenfzehn Bildern
+  je Sekunde.
+- Geoeffnet werden muss ueber die Interfacenummer 1. Ein Oeffnen allein ueber
+  die USB-Kennung landet auf Interface 0, wo jeder Schreibversuch scheitert.
+
 **Gesperrt und niemals zu senden:** `0x30` wechselt in das Ladeprogramm, `0x32`
 schreibt Firmware-Bloecke, `0x01` mit Argument `0xFF` setzt ueber das
 Ladeprogramm zurueck. Die Sperre steht in
@@ -100,21 +126,66 @@ Kein offenes Projekt unterstuetzt dieses Modell.
 Der naechste Schritt waere ein Mitschnitt der Herstellersoftware. Anleitung in
 `docs/protokolle/trust-ybar.html`.
 
+## Oberflaeche
+
+Die Gestaltung stammt aus dem Baukasten `urbdesign-basic`, Branch
+`feature/design-ueberarbeitung`, Theme "Aero Plasma", uebernommen am 10.09.2026
+vom Commit `f2fbf4dc`.
+
+- `ui/src/styles/urbdesign/` enthaelt `tokens.css` und `components.css`
+  **unveraendert**, damit ein spaeterer Abgleich moeglich bleibt.
+- `ui/src/assets/urbdesign-icons.svg` ist der Symbolsatz, ebenfalls unveraendert.
+- Der Satz kennt kein Sinnbild fuer Tastatur und Maus. Beide liegen als
+  Ergaenzung in `ui/src/assets/urblightning-icons.svg`, statt die Fremddatei
+  anzufassen.
+- Anwendungseigene Stile stehen daneben in der Ebene `app` und halten die Regel
+  des Baukastens ein: keine Rohfarben, keine Primitive mit dem Praefix `urb`,
+  kein `background` in der Kurzform, keine Stilangaben im Markup.
+- Nachpruefbar mit `python3 tools/pruefen-oberflaeche.py`. Das Skript prueft
+  zusaetzlich, ob jedes verwendete Token und jedes verwendete Symbol existiert.
+
+Einzige begruendete Abweichung: die Farbfelder der Firmware-Palette bekommen
+ihren Farbwert ueber die Variable `--swatch-color` aus dem Skript, weil die
+Palette vom Geraet kommt und nicht im Voraus als Stilregel formulierbar ist. Die
+gesamte Gestaltung steht trotzdem im Stylesheet, uebergeben wird nur der Wert.
+
+## Stolpersteine, die Zeit gekostet haben
+
+Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
+
+- **`custom-protocol` ist Pflicht.** Ohne das Merkmal in `src-tauri/Cargo.toml`
+  bettet Tauri die Oberflaeche nicht ein, sondern sucht sie beim
+  Entwicklungsserver. Der Release startet dann mit leerem Fenster und der
+  Meldung, die Verbindung sei abgelehnt worden.
+- **Der Entwicklungsserver laeuft auf Port 5183**, nicht auf dem Vite-Standard
+  5173. Der ist auf diesem Rechner von einem anderen Projekt belegt, und die
+  Anwendung laedt dann wortlos dessen Oberflaeche.
+- **hidapi fuehrt einen Geraeteknoten mehrfach auf**, einmal je HID-Sammlung.
+  Ohne Aussortieren erscheint die Tastatur sechsfach.
+- **Die Anwendung startet nicht zwangslaeufig auf dem Hauptbildschirm.** Bei
+  drei Bildschirmen hilft `wmctrl -i -r <id> -e 0,x,y,b,h`.
+
 ## Was noch offen ist
 
-1. **Ueberpruefung an der echten Hardware.** Beide Treiber sind geschrieben und
-   durch Tests des Protokolls abgesichert, aber noch nie mit angeschlossenem
-   Geraet ausgefuehrt worden, weil die Geraeteberechtigungen fehlten. Das ist
-   der naechste Schritt.
-2. **Maus GXT 923.** Braucht einen USB-Mitschnitt.
-3. **Bildschirmfotos** fuer die Liesmich-Datei. Setzen eine laufende Anwendung
-   mit erkannten Geraeten voraus.
+1. **Maus GXT 923.** Braucht einen USB-Mitschnitt der Herstellersoftware. Der
+   Weg steht vollstaendig in `docs/protokolle/trust-ybar.html`. Bei der Tastatur
+   hat das Auseinandernehmen der Windows-Software funktioniert, bei der Maus
+   steht der Versuch noch aus.
+2. **Bestaetigung an der Beleuchtung selbst.** Die Befehle laufen fehlerfrei
+   durch, dass die LEDs tatsaechlich das Richtige tun, ist bisher nicht mit
+   eigenen Augen geprueft.
+3. **Zuordnung Leuchtstelle zu Taste.** Sie steht in der Herstellersoftware
+   unter `backend/others/SKLocation.js`. Ohne sie wird das Raster der Tastatur
+   als durchgehende Kette gefuehrt, was fuer laufende Effekte reicht, fuer eine
+   Beleuchtung einzelner Tasten aber nicht.
 4. **Bruecke zu OpenRGB** als Rueckfallweg fuer Geraete ohne eigenen Treiber,
    etwa Speicherriegel ueber den SMBus. Vorgesehen in den Einstellungen unter
    `openrgb_bridge`, noch nicht umgesetzt.
 5. **Auslieferung.** AppImage und Debian-Paket sind in `tauri.conf.json`
    vorbereitet, aber noch nie gebaut worden. Es gibt bisher keine Ablaeufe fuer
    automatische Erstellung.
+6. **PDF-Fassung der Doku.** `docs/build-pdf.sh` ist geschrieben, aber noch nie
+   ausgefuehrt worden.
 
 ## Einrichtung auf einem frischen System
 
@@ -122,8 +193,15 @@ Der naechste Schritt waere ein Mitschnitt der Herstellersoftware. Anleitung in
 sudo packaging/udev/install.sh     # einmalig, sonst kein Geraetezugriff
 npm --prefix ui install
 cargo run -p urb-drivers --example probe    # zeigt, was gefunden wird
-npm --prefix ui run build && cargo run -p urblightning
+
+npm --prefix ui run build
+cargo build --release -p urblightning       # Release, nicht Debug, siehe unten
+./target/release/urblightning
 ```
+
+Ein Debug-Build sucht die Oberflaeche beim Entwicklungsserver. Zum Entwickeln
+mit selbsttaetigem Neuladen deshalb `npm --prefix ui run dev` in einer zweiten
+Sitzung starten und dann `cargo run -p urblightning`.
 
 ## Regeln fuer dieses Projekt
 
@@ -148,3 +226,6 @@ npm --prefix ui run build && cargo run -p urblightning
 | Trust erkannt | Beide Geraete sichtbar, bewusst nicht angesteuert |
 | Anwendungsschale | Tauri, Aufrufe, Oberflaeche, Symbol in der Leiste |
 | Tastatur angesteuert | Protokoll aus der Herstellersoftware gewonnen |
+| Doku und Liesmich | Protokolle festgehalten, Projektstand angelegt |
+| Hardwarepruefung | drei Fehler behoben, Tastatur schreibt blind |
+| Design uebernommen | Baukasten urbdesign-basic, Oberflaeche neu aufgebaut |

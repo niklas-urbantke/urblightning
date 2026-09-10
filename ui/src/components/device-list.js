@@ -82,7 +82,11 @@ function createDeviceCard(device, state) {
         className: "card__body stack",
         children: [
           createDeviceHeader(device, appearance, controllable),
-          device.note ? element("p", { className: "help", text: device.note }) : null,
+          // Bei ansteuerbaren Geraeten steht der Hinweis im Editor, nicht hier.
+          // In der Seitenspalte will man Geraete ueberfliegen, nicht lesen.
+          controllable || !device.note
+            ? null
+            : element("p", { className: "help", text: device.note }),
           failure ? createFailure(failure) : null,
           controllable ? createZoneList(device, state) : null,
         ],

@@ -137,6 +137,14 @@
    * gesamte Gestaltung steht hier.
    */
   .swatch {
+    /*
+     * Den Farbwert setzt das Skript je Feld, weil die Palette vom Geraet kommt
+     * und nicht im Voraus bekannt ist. Der Rueckfallwert sorgt dafuer, dass ein
+     * Feld ohne gesetzten Wert als leere Flaeche erscheint und nicht als
+     * unsichtbares Loch in der Reihe.
+     */
+    --swatch-color: var(--color-surface-3);
+
     width: 2rem;
     height: 2rem;
     border: var(--border-med) solid var(--color-border-strong);

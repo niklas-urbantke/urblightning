@@ -144,8 +144,25 @@ export function currentEffect() {
   return device?.zones?.[state.selection.zoneIndex] ?? { ...DEFAULT_EFFECT };
 }
 
+/**
+ * Waehlt eine Zone zum Bearbeiten.
+ *
+ * Ist die Sammelansicht aktiv, wird sie dabei verlassen. Sonst wuerde die
+ * Auswahl sichtbar nichts bewirken, weil der globale Effekt Vorrang hat: die
+ * Zone waere hervorgehoben, der Editor zeigte aber weiter alle Geraete. Wer
+ * eine einzelne Zone anklickt, will sie einzeln einstellen.
+ *
+ * Die zuvor eingestellten Einzeleffekte leben im Profil weiter, der globale
+ * Effekt hat sie nur ueberdeckt.
+ */
 export function selectZone(deviceId, zoneIndex) {
   state.selection = { device: deviceId, zoneIndex };
+
+  if (isSynced()) {
+    actions.setSynced(false);
+    return;
+  }
+
   emit();
 }
 

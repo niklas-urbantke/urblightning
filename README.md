@@ -19,13 +19,18 @@ einen Eintrag in der Treiberliste, sonst nichts. Der Ablauf steht in
 
 ## Bildschirmfotos
 
-> Die Bilder entstehen beim naechsten Lauf mit gesetzten Geraeteberechtigungen
-> und werden hier eingesetzt. Ablage: `docs/bilder/`.
+![Uebersicht](docs/bilder/uebersicht.png)
 
-| | |
-| --- | --- |
-| ![Uebersicht](docs/bilder/uebersicht.png) | ![Effektauswahl](docs/bilder/effekte.png) |
-| Geraete und Zonen in der Uebersicht | Effektauswahl mit Kennzeichnung der Firmware-Effekte |
+Sammelansicht: ein Effekt fuer alle Geraete gleichzeitig.
+
+![Zoneneditor](docs/bilder/zone-editor.png)
+
+Einzelne Zone, hier das Tastenfeld. Die Punkte an den Effekten zeigen, dass die
+Firmware sie selbst rechnet. Statt eines freien Farbwaehlers erscheint die feste
+Farbliste der Tastatur, weil ihre Firmware nur diese sieben Farben kennt.
+
+Helles und dunkles Design, umschaltbar oben rechts. Die Wahl bleibt gespeichert,
+ohne eigene Wahl folgt die Anwendung der Einstellung des Systems.
 
 ## Einrichtung
 
@@ -98,13 +103,20 @@ sie verwendet. Sonst uebernimmt die Anwendung das ganze Geraet, weil der
 Direktmodus bei dieser Hardware nicht einzelne Zonen betrifft, sondern immer
 den gesamten Baustein.
 
-### Farbbeschraenkung der Tastatur
+### Eigenheiten der Tastatur
 
-Die Firmware der GXT 871 speichert zu einem Effekt keinen Farbwert, sondern nur
-einen Platz in einer eingebauten Liste von sieben Farben. Die Oberflaeche zeigt
-deshalb diese sieben Farben zur Auswahl, statt eine freie Wahl anzubieten und
-sie hinterher still zu runden. Freie Farben gibt es bei den Effekten, die
-urblightning selbst rechnet.
+Die GXT 871 hat drei Eigenschaften, die in der Oberflaeche sichtbar werden:
+
+- Ihre Firmware speichert zu einem Effekt keinen Farbwert, sondern nur einen
+  Platz in einer eingebauten Liste von sieben Farben. Die Oberflaeche zeigt
+  deshalb diese sieben Farben zur Auswahl, statt eine freie Wahl anzubieten und
+  sie hinterher still zu runden.
+- Sie beantwortet keinen Lesebefehl. urblightning fuehrt ihren Zustand deshalb
+  selbst. Ein Schreibvorgang setzt dabei die Sperre der Windows-Taste zurueck,
+  weil sie im selben Block steht und ihr bisheriger Wert nicht ermittelbar ist.
+- Ein vollstaendiges Bild an die Tastatur dauert 67 Millisekunden, begrenzt
+  durch die Geschwindigkeit ihres Anschlusses. Selbst gerechnete Effekte laufen
+  auf ihr deshalb mit rund fuenfzehn Bildern je Sekunde.
 
 ### Profile
 
@@ -133,12 +145,35 @@ src-tauri             Fenster, Aufrufe, Symbol in der Leiste
 ui                    Oberflaeche
 docs                  Dokumentation in HTML, daraus PDF
 packaging/udev        Geraeteberechtigungen
+tools                 Pruefskripte
 ```
 
 Jeder Treiber trennt Protokoll und Transport. Das Protokollmodul fasst nur Bytes
 an und laesst sich ohne die betreffende Hardware testen. Bei Geraeten ohne
 veroeffentlichte Spezifikation ist das die einzige Absicherung gegen stille
 Regressionen.
+
+## Oberflaeche
+
+Die Gestaltung stammt aus dem Baukasten
+[urbdesign-basic](https://github.com/niklas-urbantke/urbdesign-basic), Theme
+"Aero Plasma". Er liegt unveraendert unter `ui/src/styles/urbdesign/`, damit ein
+spaeterer Abgleich moeglich bleibt. Alles Anwendungseigene steht daneben und
+haelt sich an die Regel des Baukastens: keine Rohfarben, keine Primitive, keine
+Stilangaben im Markup.
+
+Nachpruefbar mit einem Befehl:
+
+```bash
+python3 tools/pruefen-oberflaeche.py
+```
+
+Geprueft werden die Farbregel, die Kurzform von `background`, Stilangaben im
+Markup, unbekannte Tokens und Symbole, die im Sprite fehlen.
+
+Der Baukasten bringt kein Sinnbild fuer Tastatur und Maus mit. Beide liegen als
+Ergaenzung in `ui/src/assets/urblightning-icons.svg`, damit die uebernommene
+Datei unangetastet bleibt.
 
 ## Tests
 

@@ -86,9 +86,9 @@
     <h3>Kommandos</h3>
     <table>
       <tr><th class="zahl">Nr.</th><th>Bedeutung</th><th>Anmerkung</th></tr>
-      <tr><td class="zahl">0x02</td><td>Konfigurationsblock schreiben</td><td>vorher lesen, nur die noetigen Felder aendern</td></tr>
+      <tr><td class="zahl">0x02</td><td>Konfigurationsblock schreiben</td><td>immer der vollstaendige Block</td></tr>
       <tr><td class="zahl">0x07</td><td>Bild mit einer Farbe je Leuchtstelle</td><td>Direktmodus</td></tr>
-      <tr><td class="zahl">0x82</td><td>Konfigurationsblock anfordern</td><td>danach Feature-Report lesen</td></tr>
+      <tr><td class="zahl">0x82</td><td>Konfigurationsblock anfordern</td><td>die Antwort trifft nie ein, siehe unten</td></tr>
       <tr><td class="zahl">0xA6</td><td>dauerhaft ablegen</td><td><code>[3]=0x4B</code>, <code>[6]=</code> Profil plus eins</td></tr>
       <tr><td class="zahl">0x81</td><td>aktuelles Profil abfragen</td><td>Antwort in Nutzbyte 5</td></tr>
       <tr><td class="zahl">0x03</td><td>Tastenbelegung</td><td>von urblightning nicht verwendet</td></tr>
@@ -177,21 +177,91 @@
       Sekunde. urblightning haelt sich daran.
     </p>
 
-    <h2>Lesen des Konfigurationsblocks</h2>
-    <pre><code>// 1. Block anfordern
-send_feature_report([0x07, 0x82, 0x01, 0, ...]);   // 520 Byte
+    <h2>Die Tastatur laesst sich nicht auslesen</h2>
+    <p>
+      Am Geraet gemessen, nicht vermutet: <strong>jeder Lesebefehl wird
+      abgewiesen.</strong> Getestet wurden alle Report-Kennungen von 0x01 bis
+      0x08, die Laengen 520, 519, 65, 64, 33, 9, 6, 5 und 2, jeweils direkt und
+      nach vorangegangener Anforderung, dazu der Weg ueber den
+      Eingabebericht. Jeder einzelne Versuch endet mit einem Abbruch.
+    </p>
+    <p>
+      Der Abbruch kommt vom Geraet, nicht vom Betriebssystem: der Kern reicht
+      lediglich die Ablehnung des USB-Geraets weiter. Die Firmware setzt den
+      Lesebefehl schlicht nicht um, auch nicht fuer die Kennungen, die ihr
+      eigener Deskriptor als lesbar ausweist. Das gilt gleichermassen unter
+      Windows, weil dort derselbe USB-Befehl abgeschickt wird. Der Vermerk in
+      der Herstellersoftware, die Antwort komme ohne Report-Kennung und muesse
+      zurechtgerueckt werden, laeuft demnach ins Leere.
+    </p>
 
-// 2. Block abholen
-let mut buffer = [0u8; 520];
-buffer[0] = 0x07;
-get_feature_report(&amp;mut buffer);</code></pre>
+    <h3>Was daraus folgt</h3>
+    <ul>
+      <li>
+        Ein Lesen-Aendern-Schreiben ist unmoeglich. urblightning fuehrt den
+        Zustand als Schattenkopie im eigenen Prozess.
+      </li>
+      <li>
+        Die Sperre der Windows-Taste steht im selben Block und wird bei jedem
+        Schreibvorgang zwangslaeufig mitgesetzt. Ihr bisheriger Wert ist nicht
+        zu ermitteln.
+      </li>
+      <li>
+        Schreiben funktioniert dagegen zuverlaessig: zweihundert aufeinander
+        folgende Pakete ohne einen einzigen Fehler. Ein abgewiesener Lesebefehl
+        blockiert den Schreibweg nicht, eine Wiederherstellung ist unnoetig.
+      </li>
+    </ul>
+
+    <h3>Die einzige Rueckmeldung des Geraets</h3>
+    <p>
+      Auf jedes Kommando antwortet die Tastatur ueber den Eingabeendpunkt mit
+      genau neun Byte:
+    </p>
+    <pre><code>04 07 82 &lt;arg&gt; 00 00 01 f0 00
+ |  |  |   |
+ |  |  |   Argument, unveraendert zurueck
+ |  |  Kommando, unveraendert zurueck
+ |  Kennung des Kommandopakets
+ Report-Kennung der Bestaetigung</code></pre>
+    <p>
+      Es ist eine Empfangsbestaetigung, keine Nutzlast. Nachgewiesen: ein in das
+      Kommando geschriebenes Erkennungsmuster taucht in der Antwort nicht auf,
+      und in einem Fenster von sechs Sekunden kommt genau ein Bericht, nie eine
+      Folge. Bei mehreren schnell aufeinander folgenden Kommandos antwortet das
+      Geraet nur auf das letzte.
+    </p>
+    <p>
+      urblightning nutzt sie zur Erkennung. Wer ein Kommando quittiert, traegt
+      die erwartete Firmware, und mehr ist ohne Lesezugriff nicht feststellbar.
+    </p>
+
+    <h2>Geschwindigkeit</h2>
+    <p>
+      Das Geraet arbeitet mit voller Geschwindigkeit und acht Byte je Paket. Da
+      der gesamte Verkehr ueber den Steuerendpunkt laeuft, ergibt sich daraus
+      unmittelbar die Dauer eines Schreibvorgangs:
+    </p>
+    <table>
+      <tr><th class="zahl">Nutzlast</th><th class="zahl">Dauer</th><th class="zahl">je Sekunde</th></tr>
+      <tr><td class="zahl">9</td><td class="zahl">3,95 ms</td><td class="zahl">253</td></tr>
+      <tr><td class="zahl">65</td><td class="zahl">11,0 ms</td><td class="zahl">91</td></tr>
+      <tr><td class="zahl">257</td><td class="zahl">35,0 ms</td><td class="zahl">29</td></tr>
+      <tr><td class="zahl">520</td><td class="zahl">67,0 ms</td><td class="zahl">14,9</td></tr>
+    </table>
+    <p>
+      Ein vollstaendiges Bild kostet also 67 Millisekunden. Selbst gerechnete
+      Effekte laufen damit mit knapp fuenfzehn Bildern je Sekunde. Das ist eine
+      Grenze des Anschlusses und nicht einstellbar.
+    </p>
+
     <div class="warnung">
       <p>
-        Ob die Antwort die Report-Kennung enthaelt, ist nicht einheitlich. Die
-        Herstellersoftware rechnet damit, dass sie fehlt, und rueckt den Block um
-        ein Byte zurecht. urblightning prueft das erste Byte und richtet nur aus,
-        wenn es noetig ist. Ohne diese Pruefung waeren saemtliche Feldpositionen
-        um eins verschoben.
+        Das Oeffnen muss ueber die Interfacenummer laufen. Ein Oeffnen allein
+        ueber die USB-Kennung landet auf Interface 0, und dort scheitert jeder
+        Schreibversuch. hidapi fuehrt denselben Geraeteknoten ausserdem sechsmal
+        auf, einmal je HID-Sammlung. Ohne Aussortieren erscheint die Tastatur
+        sechsfach in der Geraeteliste.
       </p>
     </div>
 

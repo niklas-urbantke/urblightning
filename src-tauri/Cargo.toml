@@ -10,6 +10,15 @@ description = "RGB-Beleuchtungsverwaltung fuer Mainboard, Tastatur und Maus"
 name = "urblightning_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
 
+[features]
+# Ohne dieses Merkmal sucht die Anwendung ihre Oberflaeche beim
+# Entwicklungsserver, statt die gebaute Fassung einzubetten. Ein Release ohne
+# das Merkmal startet mit einem leeren Fenster und der Meldung, die Verbindung
+# sei abgelehnt worden. Die Tauri-Befehlszeile setzt es beim Bauen selbst, ein
+# schlichtes cargo build muss es mitgeben.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

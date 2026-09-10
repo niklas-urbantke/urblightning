@@ -130,13 +130,29 @@ function createBlackoutButton() {
 /**
  * Der Umschalter fuer Hell und Dunkel.
  *
- * Beschriftung und Symbol setzt das Theme-Skript selbst, sobald es das
- * Kennzeichen findet. Hier steht deshalb nur die leere Schaltflaeche.
+ * Den Klick behandelt das Theme-Skript ueber das Kennzeichen am Element, die
+ * Beschriftung wird hier gesetzt. Das Skript kann sie nicht allein setzen: es
+ * laeuft einmal beim Start, die Kopfzeile entsteht aber erst danach und wird
+ * bei jeder Zustandsaenderung neu aufgebaut.
+ *
+ * Gezeigt wird, wohin der Klick fuehrt, nicht wo man gerade steht.
  */
 function createThemeToggle() {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const title = dark ? "Zu hellem Design wechseln" : "Zu dunklem Design wechseln";
+
   return element("button", {
     className: "btn btn--glass",
-    attrs: { type: "button", "data-theme-toggle": "" },
+    attrs: {
+      type: "button",
+      "data-theme-toggle": "",
+      title,
+      "aria-label": title,
+    },
+    children: [
+      icon(dark ? "sun" : "moon", { size: "sm" }),
+      element("span", { text: dark ? "Hell" : "Dunkel" }),
+    ],
   });
 }
 
