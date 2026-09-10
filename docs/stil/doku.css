@@ -1,0 +1,198 @@
+/*
+ * Gestaltung der Dokumentation.
+ *
+ * Ausgelegt auf zwei Verwendungen: Lesen im Browser und Druck nach PDF. Die
+ * Druckregeln stehen am Ende und sorgen dafuer, dass Tabellen nicht mitten
+ * durchgeschnitten werden und Verweise ihre Adresse mitbringen.
+ */
+
+:root {
+  --doku-text: #1a1d23;
+  --doku-muted: #5b6270;
+  --doku-line: #d8dce3;
+  --doku-surface: #f5f6f8;
+  --doku-accent: #0a58c2;
+  --doku-warn-border: #d98300;
+  --doku-warn-surface: #fff6e6;
+  --doku-danger-border: #c0392b;
+  --doku-danger-surface: #fdecea;
+  --doku-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 3rem 2rem 5rem;
+  color: var(--doku-text);
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+h1 {
+  margin-bottom: 0.2em;
+  padding-bottom: 0.3em;
+  border-bottom: 3px solid var(--doku-accent);
+  font-size: 2.1rem;
+}
+
+h2 {
+  margin-top: 2.6em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--doku-line);
+  font-size: 1.45rem;
+}
+
+h3 {
+  margin-top: 1.9em;
+  font-size: 1.15rem;
+}
+
+.untertitel {
+  margin-top: 0;
+  color: var(--doku-muted);
+  font-size: 1.05rem;
+}
+
+.stand {
+  color: var(--doku-muted);
+  font-size: 0.88rem;
+}
+
+code {
+  padding: 0.12em 0.35em;
+  border-radius: 3px;
+  background-color: var(--doku-surface);
+  font-family: var(--doku-mono);
+  font-size: 0.88em;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid var(--doku-line);
+  border-radius: 6px;
+  background-color: var(--doku-surface);
+  line-height: 1.5;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+}
+
+table {
+  width: 100%;
+  margin: 1.2rem 0;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--doku-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background-color: var(--doku-surface);
+  font-weight: 600;
+}
+
+/* Spalten mit Zahlenwerten lesen sich rechtsbuendig und in fester Ziffernbreite
+   deutlich besser, gerade bei Byte-Positionen. */
+td.zahl,
+th.zahl {
+  font-family: var(--doku-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hinweis,
+.warnung {
+  margin: 1.4rem 0;
+  padding: 0.9rem 1.1rem;
+  border-left: 4px solid;
+  border-radius: 0 4px 4px 0;
+}
+
+.hinweis {
+  border-color: var(--doku-accent);
+  background-color: var(--doku-surface);
+}
+
+.warnung {
+  border-color: var(--doku-warn-border);
+  background-color: var(--doku-warn-surface);
+}
+
+.gefahr {
+  margin: 1.4rem 0;
+  padding: 0.9rem 1.1rem;
+  border: 2px solid var(--doku-danger-border);
+  border-radius: 4px;
+  background-color: var(--doku-danger-surface);
+}
+
+.gefahr strong {
+  color: var(--doku-danger-border);
+}
+
+a {
+  color: var(--doku-accent);
+}
+
+.fusszeile {
+  margin-top: 4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--doku-line);
+  color: var(--doku-muted);
+  font-size: 0.85rem;
+}
+
+/* Druck nach PDF */
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+@media print {
+  body {
+    max-width: none;
+    padding: 0;
+    font-size: 10.5pt;
+  }
+
+  h1,
+  h2,
+  h3 {
+    /* Eine Ueberschrift allein am Seitenende ist beim Blaettern nutzlos */
+    break-after: avoid;
+  }
+
+  pre,
+  table,
+  .hinweis,
+  .warnung,
+  .gefahr {
+    break-inside: avoid;
+  }
+
+  /* Im Druck ist ein Verweis ohne seine Adresse wertlos */
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    word-break: break-all;
+  }
+
+  .fusszeile {
+    break-before: avoid;
+  }
+}

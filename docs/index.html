@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>urblightning, Dokumentation</title>
+    <link rel="stylesheet" href="stil/doku.css" />
+  </head>
+  <body>
+    <h1>urblightning</h1>
+    <p class="untertitel">Dokumentation zur RGB-Beleuchtungsverwaltung</p>
+    <p class="stand">Stand 10.09.2026, Fassung 0.1.0</p>
+
+    <h2>Inhalt</h2>
+    <table>
+      <tr><th>Dokument</th><th>Inhalt</th></tr>
+      <tr>
+        <td><a href="architektur.html">Aufbau</a></td>
+        <td>Schichten, Treibermuster, Effektmaschine, Ablage</td>
+      </tr>
+      <tr>
+        <td><a href="protokolle/msi-mystic-light.html">MSI Mystic Light</a></td>
+        <td>Byte-Belegung des Mainboard-Protokolls, Direktmodus, Flash-Warnung</td>
+      </tr>
+      <tr>
+        <td><a href="protokolle/trust-zora.html">Trust GXT 871 ZORA</a></td>
+        <td>Tastaturprotokoll, Herkunft der Angaben, gesperrte Kommandos</td>
+      </tr>
+      <tr>
+        <td><a href="protokolle/trust-ybar.html">Trust GXT 923 YBAR</a></td>
+        <td>Stand der Kenntnis zur Maus und der Weg zur Unterstuetzung</td>
+      </tr>
+    </table>
+
+    <h2>Unterstuetzte Geraete</h2>
+    <table>
+      <tr><th>Geraet</th><th>Kennung</th><th>Stand</th></tr>
+      <tr>
+        <td>MSI MPG B550 Gaming Plus</td>
+        <td><code>1462:7C56</code></td>
+        <td>vier Zonen, Firmware-Effekte und Direktmodus</td>
+      </tr>
+      <tr>
+        <td>Trust GXT 871 ZORA</td>
+        <td><code>145F:0348</code></td>
+        <td>Firmware-Effekte und Direktmodus, 126 Leuchtstellen</td>
+      </tr>
+      <tr>
+        <td>Trust GXT 923 YBAR</td>
+        <td><code>145F:030F</code></td>
+        <td>erkannt, Protokoll unbekannt</td>
+      </tr>
+    </table>
+
+    <h2>Erste Schritte</h2>
+    <p>
+      Ohne Geraeteberechtigungen findet urblightning nichts. Sie werden einmalig
+      gesetzt:
+    </p>
+    <pre><code>sudo packaging/udev/install.sh</code></pre>
+    <p>Was gefunden wird, zeigt das Diagnosewerkzeug:</p>
+    <pre><code>cargo run -p urb-drivers --example probe</code></pre>
+
+    <h2>Aus dieser Doku ein PDF machen</h2>
+    <pre><code>docs/build-pdf.sh</code></pre>
+    <p>
+      Erzeugt neben jeder HTML-Datei eine PDF-Fassung. Die Druckregeln stehen im
+      Stylesheet und sorgen dafuer, dass Tabellen nicht mitten durchgeschnitten
+      werden und Verweise ihre Adresse mitbringen.
+    </p>
+
+    <h2>Wo der Stand steht</h2>
+    <p>
+      Was fertig ist und was als Naechstes ansteht, steht in
+      <code>PROJECT_STATE.md</code> im Wurzelverzeichnis. Diese Datei ist die
+      Wahrheit ueber den Projektstand und wird bei jeder Aenderung mitgefuehrt.
+    </p>
+
+    <p class="fusszeile">urblightning, Dokumentationsuebersicht.</p>
+  </body>
+</html>

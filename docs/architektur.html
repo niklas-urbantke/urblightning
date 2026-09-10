@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aufbau von urblightning</title>
+    <link rel="stylesheet" href="stil/doku.css" />
+  </head>
+  <body>
+    <h1>Aufbau</h1>
+    <p class="untertitel">Wie urblightning zusammengesetzt ist und warum so</p>
+    <p class="stand">Stand 10.09.2026</p>
+
+    <h2>Schichten</h2>
+    <p>
+      Ein Cargo-Workspace mit vier Bibliotheken und der Anwendung. Jede Schicht
+      kennt nur die unter ihr.
+    </p>
+    <pre><code>ui                Oberflaeche, Vite ohne Rahmenwerk
+  |
+src-tauri         Fenster, Aufrufe, Symbol in der Leiste
+  |
+urb-engine        Effekte rechnen, Profile umsetzen, Hintergrundfaden
+  |         \
+urb-drivers  urb-config    Hardware        Platte
+  |         /
+urb-core          Farben, Geraete, Zonen, Effekte, Profile</code></pre>
+
+    <table>
+      <tr><th>Kiste</th><th>Aufgabe</th><th>Hardware</th><th>Dateisystem</th></tr>
+      <tr><td><code>urb-core</code></td><td>Domaenenmodell</td><td>nein</td><td>nein</td></tr>
+      <tr><td><code>urb-config</code></td><td>Profile und Einstellungen ablegen</td><td>nein</td><td>ja</td></tr>
+      <tr><td><code>urb-drivers</code></td><td>Treiber je Hersteller</td><td>ja</td><td>nein</td></tr>
+      <tr><td><code>urb-engine</code></td><td>Effektmaschine</td><td>ueber Treiber</td><td>nein</td></tr>
+      <tr><td><code>src-tauri</code></td><td>Anwendungsschale</td><td>nein</td><td>ueber Config</td></tr>
+    </table>
+
+    <div class="hinweis">
+      <p>
+        <code>urb-core</code> kennt weder Hardware noch Dateisystem. Dadurch
+        laesst sich das gesamte Modell samt Farbrechnung und Profillogik ohne
+        angeschlossene Geraete testen. Dasselbe gilt fuer die unteren Ebenen der
+        Effektmaschine.
+      </p>
+    </div>
+
+    <h2>Treiber</h2>
+    <p>
+      Jeder Treiber ist in zwei Teile geschnitten: ein Modul, das
+      ausschliesslich Bytes zusammensetzt, und ein Modul, das diese Bytes ueber
+      HID verschickt.
+    </p>
+    <pre><code>msi/protocol.rs      baut Pakete, kennt kein hidapi   -> vollstaendig testbar
+msi/driver.rs        oeffnet Geraete, sendet Pakete</code></pre>
+    <p>
+      Der Grund ist einfach: fuer keines der angesteuerten Geraete gibt es eine
+      veroeffentlichte Spezifikation. Ohne Tests auf Byte-Ebene wuerde eine
+      Aenderung an einer Byte-Position erst dann auffallen, wenn die Beleuchtung
+      seltsame Dinge tut, und dann waere unklar, woran es liegt.
+    </p>
+
+    <h3>Ein neuer Treiber</h3>
+    <ol>
+      <li>Modul unter <code>crates/urb-drivers/src/</code> anlegen, aufgeteilt
+        in Protokoll und Treiber</li>
+      <li><code>RgbDevice</code> umsetzen, dazu eine <code>DriverFactory</code></li>
+      <li>Die Fabrik in <code>registry.rs</code> in die Liste eintragen</li>
+    </ol>
+    <p>
+      Mehr nicht. Erkennung, Planung, Oberflaeche und Profile arbeiten danach
+      ohne weitere Aenderung mit dem neuen Geraet.
+    </p>
+
+    <h2>Firmware oder Direktmodus</h2>
+    <p>Ein Effekt kann auf zwei Wegen sichtbar werden.</p>
+    <table>
+      <tr><th></th><th>Firmware</th><th>Direktmodus</th></tr>
+      <tr><td>Wer rechnet</td><td>das Geraet</td><td>urblightning</td></tr>
+      <tr><td>Nach dem Beenden</td><td>laeuft weiter</td><td>endet</td></tr>
+      <tr><td>Auswahl an Effekten</td><td>was die Firmware kann</td><td>alles</td></tr>
+      <tr><td>Farben</td><td>je nach Geraet eingeschraenkt</td><td>frei</td></tr>
+      <tr><td>Last</td><td>keine</td><td>ein Paket je Bild</td></tr>
+    </table>
+    <p>
+      Die Entscheidung faellt in <code>planner.rs</code>, und zwar je Geraet.
+      Das ist keine Bequemlichkeit, sondern eine Eigenschaft der Hardware: der
+      Direktmodus betrifft bei jedem bisher gesehenen Geraet den gesamten
+      Baustein, nicht einzelne Zonen. Sobald also eine Zone einen Effekt
+      bekommt, den die Firmware nicht kennt, wandert das ganze Geraet in den
+      Direktmodus.
+    </p>
+    <p>
+      Hat ein Geraet keinen Direktmodus, wird ein unbekannter Effekt durch den
+      naechstbesten ersetzt. Eine dunkle Zone waere das schlechtere Ergebnis.
+    </p>
+
+    <h2>Der Hintergrundfaden</h2>
+    <p>
+      HID-Zugriffe blockieren. Liefen sie im Faden der Oberflaeche, wuerde jedes
+      Bild das Fenster kurz anhalten. Die Effektmaschine bekommt deshalb einen
+      eigenen Faden und wird ueber Nachrichten gesteuert.
+    </p>
+    <pre><code>loop {
+    let wartezeit = wenn bewegte Effekte { Bildabstand } sonst { halbe Sekunde };
+    match nachrichten.empfangen_mit_zeitgrenze(wartezeit) {
+        Auftrag      => ausfuehren,
+        Zeitgrenze   => ein Bild zeichnen,
+        Verbindung weg => beenden,
+    }
+}</code></pre>
+    <p>
+      Die Zeitgrenze der Nachrichtenschleife dient zugleich als Bildtakt. Das
+      erspart einen zweiten Zeitgeber, und ohne bewegte Effekte wartet der Faden
+      einfach, statt Last zu erzeugen.
+    </p>
+
+    <h2>Zustand der Oberflaeche</h2>
+    <p>
+      Ein einziger Speicher mit Abonnements. Jede Aenderung geht zuerst in die
+      Anwendung und wird danach neu gelesen. Der Zustand der Hardware wird
+      niemals vorweggenommen: ein Regler, der schon leuchtet, obwohl das Geraet
+      den Befehl abgelehnt hat, waere schlimmer als ein kurzer Verzug.
+    </p>
+    <p>
+      Das Arbeitsprofil ist getrennt von den gespeicherten Profilen. Wer an
+      einem Regler dreht, will das Ergebnis sofort sehen, aber nicht bei jeder
+      Bewegung eine Datei ueberschreiben.
+    </p>
+
+    <h2>Ablage</h2>
+    <pre><code>~/.config/urblightning/
+    settings.json          Anwendungseinstellungen
+    profiles/
+        zuletzt-verwendet.json
+        ...</code></pre>
+    <p>
+      Geschrieben wird immer ueber eine Nebendatei, die anschliessend an ihren
+      Platz umbenannt wird. Damit bleibt ein bestehendes Profil heil, wenn die
+      Anwendung mitten im Schreiben abstuerzt.
+    </p>
+    <p>
+      Profile sprechen Geraete ueber eine Kennung aus Treibername, USB-Kennung
+      und Index an, nicht ueber den Geraetepfad. So passt ein Profil auch dann
+      noch, wenn ein Geraet an einem anderen Anschluss steckt.
+    </p>
+
+    <p class="fusszeile">urblightning, Aufbaudokumentation.</p>
+  </body>
+</html>

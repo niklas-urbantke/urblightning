@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protokoll MSI Mystic Light</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>MSI Mystic Light</h1>
+    <p class="untertitel">185-Byte-Generation, Mainboard MS-7C56, USB 1462:7C56</p>
+    <p class="stand">Stand 10.09.2026. Umgesetzt in <code>crates/urb-drivers/src/msi/</code>.</p>
+
+    <div class="gefahr">
+      <p>
+        <strong>Byte 184 nicht anfassen.</strong> Es weist die Firmware an, die
+        Einstellungen in ihren Flash-Speicher zu uebernehmen. Fuer genau dieses
+        Board sind Faelle belegt, in denen die Beleuchtung nach einem solchen
+        Sichern dauerhaft ausgefallen ist. urblightning schreibt dort im
+        Alltagsbetrieb immer null und setzt das Byte nur, wenn der Nutzer das
+        Sichern ausdruecklich verlangt.
+      </p>
+    </div>
+
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Aus der Umsetzung im OpenRGB-Projekt, dort unter
+      <code>Controllers/MSIMotherboardController/</code>. Die Klassen heissen
+      inzwischen <code>MSIMotherboard185Controller</code>, frueher liefen sie
+      unter Mystic Light. Das Protokoll fuer einzelne Leuchtstellen geht auf das
+      Projekt <em>mystic-why</em> zurueck, das MS_7C56 ausdruecklich auffuehrt.
+    </p>
+
+    <h2>Erkennung</h2>
+    <p>
+      Nicht ueber die Produktkennung, sondern ueber die Laenge der Antwort. Man
+      schreibt <code>0x52</code> in das erste Byte und fordert einen
+      Feature-Report an. Kommen 185 Byte zurueck, ist es diese Generation.
+    </p>
+    <table>
+      <tr><th>Report</th><th>Richtung</th><th class="zahl">Laenge</th><th>Zweck</th></tr>
+      <tr><td><code>0x52</code></td><td>lesen und schreiben</td><td class="zahl">185</td><td>Effekte und Einstellungen</td></tr>
+      <tr><td><code>0x53</code></td><td>nur schreiben</td><td class="zahl">725</td><td>Direktmodus, Farbe je Leuchtstelle</td></tr>
+      <tr><td><code>0x01</code></td><td>Interrupt</td><td class="zahl">64</td><td>Firmware-Version</td></tr>
+    </table>
+    <p>
+      Das Board verlangt Firmware-Version 6 oder hoeher. Abgefragt wird sie mit
+      <code>[0x01, 0xB0, 0xCC ...]</code> auf dem Interrupt-Endpunkt, die
+      Hauptversion steht im oberen Halbbyte des dritten Antwortbytes.
+    </p>
+
+    <h2>Zonen dieses Boards</h2>
+    <p>
+      Das Paketformat sieht deutlich mehr Zonen vor, als dieses Board besitzt.
+      Ein zweiter 12-Volt-Header, die Rohranschluesse und die
+      Corsair-Luefteranschluesse fehlen hier und werden gar nicht erst
+      angeboten.
+    </p>
+    <table>
+      <tr><th>Zone</th><th class="zahl">Byte</th><th class="zahl">Laengenbyte</th><th>Leuchtstellen</th></tr>
+      <tr><td>JRGB1, 12 Volt</td><td class="zahl">1</td><td class="zahl">-</td><td>1, ganzer Streifen einfarbig</td></tr>
+      <tr><td>JRAINBOW1, 5 Volt</td><td class="zahl">31</td><td class="zahl">41</td><td>bis 200, einstellbar</td></tr>
+      <tr><td>JRAINBOW2, 5 Volt</td><td class="zahl">42</td><td class="zahl">52</td><td>bis 240, einstellbar</td></tr>
+      <tr><td>Onboard</td><td class="zahl">74</td><td class="zahl">-</td><td>6, fest</td></tr>
+    </table>
+    <p>
+      Die Onboard-Zone besteht aus mehreren Blocks: dem Hauptblock bei 74 und
+      sechs Nebenblocks bei 84, 94, 104, 114, 124 und 134. Ein Effekt muss in
+      alle geschrieben werden, sonst leuchtet nur der erste.
+    </p>
+
+    <h3>Aufbau eines Zonenblocks</h3>
+    <table>
+      <tr><th class="zahl">Versatz</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0</td><td>Effektnummer</td></tr>
+      <tr><td class="zahl">1 bis 3</td><td>erste Farbe, Rot Gruen Blau</td></tr>
+      <tr><td class="zahl">4</td><td>Tempo und Helligkeit, siehe unten</td></tr>
+      <tr><td class="zahl">5 bis 7</td><td>zweite Farbe</td></tr>
+      <tr><td class="zahl">8</td><td>Kennzeichen zur Farbverwendung und Kopplung</td></tr>
+      <tr><td class="zahl">9</td><td>Fuellbyte, auf diesem Board immer null</td></tr>
+      <tr><td class="zahl">10</td><td>nur bei den 5-Volt-Zonen: Streifenlaenge</td></tr>
+    </table>
+
+    <h3>Tempo und Helligkeit teilen sich ein Byte</h3>
+    <pre><code>Bit 0 und 1   Tempo, 0 langsam bis 2 schnell
+Bit 2 bis 6   Helligkeit, 0 bis 10 in Zehnerschritten
+Bit 7         Onboard folgt der Einstellung des 12-Volt-Headers</code></pre>
+    <div class="hinweis">
+      <p>
+        OpenRGB liest dieses Byte mit einer falschen Maske zurueck
+        (<code>(flags &gt;&gt; 2) &amp; 0x7C</code> statt <code>&amp; 0x1F</code>).
+        Der Fehler wurde nicht uebernommen.
+      </p>
+    </div>
+
+    <h3>Kennzeichen im Farbbyte</h3>
+    <table>
+      <tr><th class="zahl">Bit</th><th>Bedeutung</th></tr>
+      <tr><td class="zahl">0x01</td><td>Kopplung mit Onboard</td></tr>
+      <tr><td class="zahl">0x02, 0x04</td><td>Kopplung mit den 5-Volt-Zonen</td></tr>
+      <tr><td class="zahl">0x10, 0x20</td><td>Kopplung mit den Rohranschluessen</td></tr>
+      <tr><td class="zahl">0x80</td><td>mitgeschickte Farben verwenden</td></tr>
+    </table>
+    <p>
+      Bit 7 muss bei Regenbogeneffekten geloescht bleiben, sonst steht die Zone
+      einfarbig. Effekte mit einer Nummer ueber 5 brauchen zusaetzlich die
+      Kopplungsbits in der Onboard-Zone, sonst bleibt ein Teil der Beleuchtung
+      auf dem vorherigen Effekt stehen.
+    </p>
+
+    <h3>Verwendete Effektnummern</h3>
+    <table>
+      <tr><th class="zahl">Nr.</th><th>Firmware</th><th>Zuordnung in urblightning</th></tr>
+      <tr><td class="zahl">0</td><td>Disable</td><td>Aus</td></tr>
+      <tr><td class="zahl">1</td><td>Static</td><td>Statisch</td></tr>
+      <tr><td class="zahl">2</td><td>Breathing</td><td>Atmen</td></tr>
+      <tr><td class="zahl">3</td><td>Flashing</td><td>Blitz</td></tr>
+      <tr><td class="zahl">22</td><td>Color Shift</td><td>Farbwechsel</td></tr>
+      <tr><td class="zahl">23</td><td>Color Wave</td><td>Welle</td></tr>
+      <tr><td class="zahl">26</td><td>Rainbow Wave</td><td>Regenbogen</td></tr>
+      <tr><td class="zahl">0x25</td><td>kein Effekt</td><td>schaltet den Direktmodus scharf</td></tr>
+    </table>
+    <p>
+      Funkeln hat keine Entsprechung in der Firmware und laeuft immer im
+      Direktmodus.
+    </p>
+
+    <h2>Schreiben</h2>
+    <p>
+      Geschrieben wird zweimal: erst der vom Board gelesene Zustand unveraendert,
+      dann der neue. Die Herstellersoftware macht es genauso. Ohne die erste
+      Sendung verschluckt die Firmware Aenderungen gelegentlich, was sich wie ein
+      sporadischer Fehler anfuehlt.
+    </p>
+    <pre><code>1. Zustand vom Board lesen        (Feature 0x52)
+2. Gelesenen Zustand zurueckschreiben
+3. Gewuenschten Zustand schreiben
+   Byte 184 bleibt dabei null</code></pre>
+
+    <h2>Direktmodus</h2>
+    <p>
+      Zwei Schritte. Zuerst wird ueber Report <code>0x52</code> ein Paket
+      geschickt, das die Onboard-Zone auf Effekt <code>0x25</code> setzt und in
+      allen Zonen bestimmte Kennzeichen traegt. Die Zahlenwerte sind die, die die
+      Herstellersoftware an dieser Stelle sendet. Sie sind nicht einzeln
+      erklaerbar, ihre Wirkung ist nur als Ganzes beobachtet.
+    </p>
+    <p>
+      Danach gehen die Farben ueber Report <code>0x53</code>. Solange keine Zone
+      laenger als 40 Leuchtstellen ist, versorgt ein einziges Paket alle Zonen.
+      Die Aufteilung des Farbfeldes richtet sich nach der Bestueckung des Boards:
+    </p>
+    <table>
+      <tr><th>Bereich</th><th>Zone</th></tr>
+      <tr><td class="zahl">0 bis 5</td><td>Onboard</td></tr>
+      <tr><td class="zahl">6</td><td>JRGB1</td></tr>
+      <tr><td class="zahl">7 bis 46</td><td>JRAINBOW1</td></tr>
+      <tr><td class="zahl">47 bis 86</td><td>JRAINBOW2</td></tr>
+    </table>
+    <p>
+      Bei laengeren Streifen bekommt jede 5-Volt-Zone ein eigenes Paket, und
+      zwischen den Paketen sind 13 Millisekunden Pause noetig.
+    </p>
+
+    <h2>Streifenlaenge</h2>
+    <p>
+      Die Firmware kann nicht messen, wie viele Leuchtstellen tatsaechlich an
+      einem Anschluss haengen. Der Wert wird in das Laengenbyte der Zone
+      geschrieben und ueberlebt einen Neustart. Beim Erkennen liest urblightning
+      ihn aus dem Board und verwendet ihn als Ausgangswert, weil das die einzige
+      verfuegbare Spur ist.
+    </p>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Gehoert zu
+      <code>crates/urb-drivers/src/msi/protocol.rs</code>.
+    </p>
+  </body>
+</html>

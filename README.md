@@ -1,0 +1,176 @@
+# urblightning
+
+RGB-Beleuchtungsverwaltung fuer Linux. Steuert Mainboard und Peripherie ueber
+eine gemeinsame Oberflaeche, ohne Herstellersoftware und ohne Windows.
+
+Geschrieben in Rust mit Tauri. Die Oberflaeche kommt ohne Rahmenwerk aus.
+
+## Unterstuetzte Geraete
+
+| Geraet | USB-Kennung | Stand |
+| --- | --- | --- |
+| MSI MPG B550 Gaming Plus (MS-7C56) | `1462:7C56` | vier Zonen, Firmware-Effekte und Direktmodus |
+| Trust GXT 871 ZORA | `145F:0348` | Firmware-Effekte und Direktmodus, 126 Leuchtstellen |
+| Trust GXT 923 YBAR | `145F:030F` | erkannt, Protokoll unbekannt |
+
+Weitere Geraete lassen sich ergaenzen. Ein neuer Treiber braucht ein Modul und
+einen Eintrag in der Treiberliste, sonst nichts. Der Ablauf steht in
+[docs/architektur.html](docs/architektur.html).
+
+## Bildschirmfotos
+
+> Die Bilder entstehen beim naechsten Lauf mit gesetzten Geraeteberechtigungen
+> und werden hier eingesetzt. Ablage: `docs/bilder/`.
+
+| | |
+| --- | --- |
+| ![Uebersicht](docs/bilder/uebersicht.png) | ![Effektauswahl](docs/bilder/effekte.png) |
+| Geraete und Zonen in der Uebersicht | Effektauswahl mit Kennzeichnung der Firmware-Effekte |
+
+## Einrichtung
+
+### Voraussetzungen
+
+Arch Linux oder abgeleitet. Fuer andere Verteilungen heissen die Pakete anders.
+
+```bash
+sudo pacman -S rust nodejs npm webkit2gtk-4.1 gtk3 libayatana-appindicator \
+               librsvg base-devel hidapi
+```
+
+### Geraeteberechtigungen
+
+Ohne diesen Schritt gehoeren die Geraeteknoten dem Systemverwalter und
+urblightning findet nichts. Einmalig ausfuehren:
+
+```bash
+sudo packaging/udev/install.sh
+```
+
+Die Regeln setzen keine feste Gruppe, sondern lassen systemd eine
+Zugriffsliste fuer den angemeldeten Nutzer anlegen. Der Zugriff verschwindet
+damit wieder mit der Abmeldung.
+
+### Bauen und starten
+
+```bash
+npm --prefix ui install
+npm --prefix ui run build
+cargo run -p urblightning
+```
+
+Waehrend der Entwicklung mit selbsttaetigem Neuladen der Oberflaeche:
+
+```bash
+cargo tauri dev
+```
+
+### Nachsehen, was gefunden wird
+
+```bash
+cargo run -p urb-drivers --example probe
+```
+
+Zeigt alle HID-Schnittstellen der bekannten Hersteller, ob sie sich oeffnen
+lassen und welche Geraete daraus geworden sind. Erster Anlaufpunkt, wenn etwas
+fehlt.
+
+## Bedienung
+
+### Zonen und Effekte
+
+Links stehen die Geraete mit ihren Zonen, rechts der Editor. Eine Zone
+anklicken, Effekt waehlen, Farbe und Regler setzen. Die Aenderung geht sofort
+auf die Hardware.
+
+Der Schalter oben rechts stellt alle Geraete gemeinsam ein. Die zuvor
+eingestellten Einzeleffekte bleiben dabei erhalten und gelten wieder, sobald der
+Schalter zurueckgenommen wird.
+
+### Firmware oder Anwendung
+
+Ein Punkt an einem Effekt bedeutet, dass das Geraet ihn selbst rechnet. Solche
+Effekte laufen weiter, wenn urblightning beendet wird. Alle uebrigen werden von
+der Anwendung gerechnet und enden mit ihr.
+
+Die Wahl faellt selbsttaetig: kann die Firmware alle Effekte eines Geraets, wird
+sie verwendet. Sonst uebernimmt die Anwendung das ganze Geraet, weil der
+Direktmodus bei dieser Hardware nicht einzelne Zonen betrifft, sondern immer
+den gesamten Baustein.
+
+### Farbbeschraenkung der Tastatur
+
+Die Firmware der GXT 871 speichert zu einem Effekt keinen Farbwert, sondern nur
+einen Platz in einer eingebauten Liste von sieben Farben. Die Oberflaeche zeigt
+deshalb diese sieben Farben zur Auswahl, statt eine freie Wahl anzubieten und
+sie hinterher still zu runden. Freie Farben gibt es bei den Effekten, die
+urblightning selbst rechnet.
+
+### Profile
+
+Profile liegen unter `~/.config/urblightning/profiles/`. Gespeichert wird auf
+Anforderung, nicht bei jeder Reglerbewegung. Ein Profil merkt sich Geraete ueber
+eine Kennung aus Treiber und USB-Kennung, nicht ueber den Geraetepfad, und passt
+deshalb auch dann noch, wenn ein Geraet an einem anderen Anschluss steckt.
+
+### Dauerhaft im Geraet ablegen
+
+Beide angesteuerten Geraete koennen ihre Einstellungen in den eigenen Speicher
+uebernehmen. Das ist ausdruecklich anzustossen und sollte selten geschehen: der
+Speicher haelt nur eine begrenzte Zahl von Schreibvorgaengen aus. Beim Mainboard
+gibt es zudem Berichte ueber Geraete, deren Beleuchtung nach einem solchen
+Sichern ausgefallen ist. Im Alltagsbetrieb schreibt urblightning grundsaetzlich
+fluechtig.
+
+## Aufbau
+
+```
+crates/urb-core       Farben, Geraete, Zonen, Effekte, Profile
+crates/urb-config     Ablage auf der Platte
+crates/urb-drivers    Treiber je Hersteller, HID-Transport
+crates/urb-engine     Effekte rechnen, Profile umsetzen
+src-tauri             Fenster, Aufrufe, Symbol in der Leiste
+ui                    Oberflaeche
+docs                  Dokumentation in HTML, daraus PDF
+packaging/udev        Geraeteberechtigungen
+```
+
+Jeder Treiber trennt Protokoll und Transport. Das Protokollmodul fasst nur Bytes
+an und laesst sich ohne die betreffende Hardware testen. Bei Geraeten ohne
+veroeffentlichte Spezifikation ist das die einzige Absicherung gegen stille
+Regressionen.
+
+## Tests
+
+```bash
+cargo test --workspace
+```
+
+Abgedeckt sind Farbrechnung, Profillogik, Ablage, beide Geraeteprotokolle auf
+Byte-Ebene, alle Effekte und die Entscheidung zwischen Firmware und Direktmodus.
+
+## Sicherheit
+
+Bei beiden Geraetefamilien fuehrt derselbe Weg, ueber den die Beleuchtung
+laeuft, auch zum Ladeprogramm der Firmware. Die betreffenden Kommandos sind
+namentlich gesperrt und werden bei jedem Paketaufbau geprueft. Fuer die Maus
+GXT 923 liegt kein Protokoll vor, deshalb wird ihr nichts geschickt, statt zu
+raten.
+
+Einzelheiten in [docs/protokolle/](docs/protokolle/).
+
+## Dokumentation
+
+| Dokument | Inhalt |
+| --- | --- |
+| [Aufbau](docs/architektur.html) | Schichten, Treibermuster, Effektmaschine |
+| [MSI Mystic Light](docs/protokolle/msi-mystic-light.html) | Byte-Belegung des Mainboard-Protokolls |
+| [Trust GXT 871 ZORA](docs/protokolle/trust-zora.html) | Tastaturprotokoll und Herkunft der Angaben |
+| [Trust GXT 923 YBAR](docs/protokolle/trust-ybar.html) | Stand der Kenntnis und Weg zur Unterstuetzung |
+| [PROJECT_STATE.md](PROJECT_STATE.md) | Was fertig ist und was als Naechstes ansteht |
+
+PDF-Fassungen erzeugt `docs/build-pdf.sh`.
+
+## Lizenz
+
+MIT

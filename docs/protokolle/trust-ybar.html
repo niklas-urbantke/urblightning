@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trust GXT 923 YBAR, Stand der Kenntnis</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>Trust GXT 923 YBAR</h1>
+    <p class="untertitel">Kabellose Maus, USB 145F:030F. Erkannt, aber nicht angesteuert.</p>
+    <p class="stand">Stand 10.09.2026. Umgesetzt in <code>crates/urb-drivers/src/trust/mouse.rs</code>.</p>
+
+    <div class="gefahr">
+      <p>
+        <strong>Warum hier nichts geschrieben wird:</strong> Fuer dieses Modell
+        liegt kein Protokoll vor. Bei Geraeten dieser Bauart fuehrt dieselbe
+        Report-Kennung, ueber die die Beleuchtung laeuft, auch in das
+        Ladeprogramm der Firmware. OpenRGB hat seine Treiber fuer eine ganze
+        Geraetefamilie abgeschaltet, nachdem Tastaturen unbrauchbar wurden, weil
+        Hersteller dieselben USB-Kennungen fuer andere Firmware verwenden. Ein
+        geratenes Paket ist hier kein Versuch, sondern ein Risiko.
+      </p>
+    </div>
+
+    <h2>Was gesichert ist</h2>
+    <p>Aus den HID-Deskriptoren des angeschlossenen Geraets ausgelesen.</p>
+    <table>
+      <tr><th class="zahl">Interface</th><th>Sammlung</th><th>Berichte</th><th>Vermutete Aufgabe</th></tr>
+      <tr>
+        <td class="zahl">0</td>
+        <td>Tastatur und Consumer</td>
+        <td>ohne Kennung, dazu ein Feature mit 64 Byte</td>
+        <td>Sondertasten, zweiter Konfigurationsweg</td>
+      </tr>
+      <tr>
+        <td class="zahl">1</td>
+        <td>Maus, System, Consumer</td>
+        <td>Kennungen 0x02 bis 0x05, 0x07, 0x0B</td>
+        <td>Eingabe, Zustandsmeldungen</td>
+      </tr>
+      <tr>
+        <td class="zahl">2</td>
+        <td>Usage Page <code>0xFF01</code>, Usage <code>0x01</code></td>
+        <td>ohne Kennung: 64 Byte ein, 64 Byte aus, 8 Byte Feature</td>
+        <td><strong>hier liegt die Steuerung</strong></td>
+      </tr>
+    </table>
+    <p>
+      Interface 2 ist das einzige mit einem eigenen Ausgangsendpunkt und die
+      einzige reine Herstellersammlung. Das ist der uebliche Weg fuer
+      Konfigurationsbefehle bei Geraeten dieser Herkunft.
+    </p>
+    <div class="hinweis">
+      <p>
+        Die Berichte auf Interface 2 tragen keine Kennung. hidapi verlangt in
+        diesem Fall ein vorangestelltes Nullbyte, man schreibt also 65 Byte fuer
+        einen 64-Byte-Bericht und liest 64.
+      </p>
+    </div>
+
+    <h2>Was nicht gesichert ist</h2>
+    <p>
+      Alles Weitere. Kein offenes Projekt kennt dieses Modell: weder OpenRGB
+      noch libratbag noch piper. Die Herstellersoftware der Maus ist eine andere
+      als die der Tastatur und liess sich nicht auf dieselbe Weise auswerten.
+    </p>
+    <p>
+      Ein moeglicher Anhaltspunkt ist ein noch nicht uebernommener Beitrag zu
+      libratbag fuer die Trust GXT 164. Gleicher Hersteller, gleiche
+      64-Byte-Bauform. Dort hat ein Beleuchtungspaket diesen Aufbau:
+    </p>
+    <pre><code>[0]      Abschnitt, 0x03 fuer Beleuchtung
+[1]      0x06
+[2..3]   Kennung 0xBB 0xAA
+[4..5]   Adresse, niederwertiges Byte zuerst
+[6..7]   Laenge, niederwertiges Byte zuerst
+[8..]    Nutzdaten: Rot, Gruen, Blau, Modus, 0, Helligkeit, Tempo</code></pre>
+    <p>
+      Der Rahmen mit Adresse und Laenge ist wahrscheinlich derselbe. Die
+      Adressen sind mit Sicherheit andere, und die GXT 923 ist kabellos, hat
+      also vermutlich eine zusaetzliche Umhuellung fuer die Funkstrecke. Das
+      reicht nicht, um daraus etwas zu senden.
+    </p>
+
+    <h2>Wie die Unterstuetzung dazukommt</h2>
+    <p>
+      Der Weg fuehrt ueber einen Mitschnitt der Herstellersoftware. Sie laeuft
+      nur unter Windows, aber der Mitschnitt kann auf dem Linux-Rechner
+      entstehen: eine virtuelle Maschine bekommt das Geraet durchgereicht,
+      waehrend der Wirt den USB-Verkehr aufzeichnet.
+    </p>
+
+    <h3>Schritt 1, gefahrlos und sofort moeglich</h3>
+    <p>
+      Die Konfigurationsbloecke auslesen. Lesen veraendert am Geraet nichts.
+    </p>
+    <pre><code>cargo run -p urb-drivers --example trust-inspect</code></pre>
+
+    <h3>Schritt 2, Mitschnitt</h3>
+    <pre><code>sudo modprobe usbmon
+lsusb -d 145f:030f          # Bus und Geraetenummer merken
+sudo tshark -i usbmon1 -Y 'usb.device_address == 7' -w ybar.pcapng</code></pre>
+    <p>
+      In der virtuellen Maschine dann <strong>genau eine</strong> Einstellung
+      aendern, zum Beispiel die Farbe von Rot auf Gruen. Ein Mitschnitt mit
+      mehreren gleichzeitigen Aenderungen laesst sich nicht auswerten.
+    </p>
+
+    <h3>Schritt 3, vergleichen</h3>
+    <p>
+      Interface 2 hat einen echten Ausgangsendpunkt, die Befehle koennen also
+      als Interrupt-Uebertragung statt als Steuerbefehl auftauchen.
+    </p>
+    <pre><code>tshark -r ybar.pcapng \
+  -Y 'usb.transfer_type == 0x01 &amp;&amp; usb.endpoint_address.direction == 0' \
+  -T fields -e usb.capdata</code></pre>
+    <p>
+      Zwei Mitschnitte, je ein Paket herausgeschnitten, dann
+      <code>cmp -l a.bin b.bin</code>. Die abweichenden Stellen sind das
+      gesuchte Feld.
+    </p>
+
+    <h3>Schritt 4, umsetzen</h3>
+    <p>
+      Erst wenn die Belegung aus einem Mitschnitt belegt ist, wird geschrieben.
+      Der Aufbau steht bereit: ein Modul <code>protocol.rs</code> mit den reinen
+      Bytes und Tests dazu, daneben ein Treiber nach dem Muster der Tastatur.
+      Kommandos, deren Bedeutung unklar ist, werden nicht ausprobiert.
+    </p>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Gehoert zu
+      <code>crates/urb-drivers/src/trust/mouse.rs</code>.
+    </p>
+  </body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protokoll Trust GXT 871 ZORA</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>Trust GXT 871 ZORA</h1>
+    <p class="untertitel">Beleuchtungsprotokoll der Tastatur, USB 145F:0348</p>
+    <p class="stand">Stand 10.09.2026. Umgesetzt in <code>crates/urb-drivers/src/trust/keyboard/</code>.</p>
+
+    <div class="gefahr">
+      <p>
+        <strong>Nicht senden:</strong> Ueber dieselbe Report-Kennung erreicht man
+        das Ladeprogramm der Firmware. Die Kommandos <code>0x30</code> (Wechsel
+        in das Ladeprogramm), <code>0x32</code> (Firmware-Block schreiben) und
+        <code>0x01</code> mit Argument <code>0xFF</code> (Ruecksetzen ueber das
+        Ladeprogramm) machen die Tastatur unbrauchbar, wenn sie falsch verwendet
+        werden. Sie sind in <code>protocol.rs</code> namentlich gesperrt, die
+        Sperre wird bei jedem Paketaufbau geprueft.
+      </p>
+    </div>
+
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Kein offenes Projekt unterstuetzt dieses Modell. Weder OpenRGB noch
+      libratbag noch sinowisp kennen die Kennung 145F:0348.
+    </p>
+    <p>
+      Die Angaben stammen aus der Herstellersoftware selbst. Sie ist eine
+      Electron-Anwendung, deren Programmcode in
+      <code>resources/app.asar</code> liegt und die Pakete in lesbarem
+      JavaScript zusammensetzt. Der entscheidende Teil steht in
+      <code>backend/protocol/device/keyborad/StrikeSeries.js</code>.
+    </p>
+    <p>
+      Der eigentliche Hersteller ist nicht Trust, sondern der Auftragsfertiger
+      G-SPY. Pfadangaben in den mitgelieferten Zusatzmodulen verraten das
+      Projektverzeichnis, die Firmware-Reihe heisst dort Strike. Die
+      Geraetetabelle der Software fuehrt das Modell so:
+    </p>
+    <pre><code>{"vid":["0x145f"],"pid":["0x0348"],"devicename":"871UK",
+ "routerID":"StrikeSeries","ModelType":2,
+ "set":{"usagepage":"0xff01","usage":"0x01"},
+ "get":{"usagepage":"0xff00","usage":"0x01"}}</code></pre>
+    <p>
+      Die Angaben decken sich mit dem HID-Deskriptor des angeschlossenen
+      Geraets, der auf Usage Page <code>0xFF01</code> genau einen Feature-Report
+      der Kennung <code>0x07</code> mit 519 Nutzbytes ausweist. Zwei
+      unabhaengige Quellen, gleiches Ergebnis.
+    </p>
+
+    <h2>Schnittstelle</h2>
+    <table>
+      <tr><th>Merkmal</th><th>Wert</th></tr>
+      <tr><td>USB-Kennung</td><td><code>145F:0348</code>, US-Ausfuehrung <code>145F:033E</code></td></tr>
+      <tr><td>Interface</td><td class="zahl">1</td></tr>
+      <tr><td>Steuersammlung</td><td>Usage Page <code>0xFF01</code>, Usage <code>0x01</code></td></tr>
+      <tr><td>Ereignissammlung</td><td>Usage Page <code>0xFF00</code>, Usage <code>0x01</code></td></tr>
+      <tr><td>Report-Kennung</td><td><code>0x07</code>, Feature</td></tr>
+      <tr><td>Paketlaenge</td><td class="zahl">520</td></tr>
+    </table>
+
+    <div class="warnung">
+      <p>
+        Die Sammlung ist nicht ueber die Usage Page zu finden. hidapi meldet
+        unter Linux die Usage Page der <em>ersten</em> Sammlung eines Interface,
+        und das ist hier die gewoehnliche Tastatursammlung
+        (<code>0x0001:0x0006</code>). Wer auf <code>0xFF01</code> filtert, findet
+        nichts. Ausgewaehlt wird deshalb ueber die Interfacenummer.
+      </p>
+    </div>
+
+    <h2>Paketaufbau</h2>
+    <table>
+      <tr><th class="zahl">Byte</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0</td><td>Report-Kennung, immer <code>0x07</code></td></tr>
+      <tr><td class="zahl">1</td><td>Kommando</td></tr>
+      <tr><td class="zahl">2</td><td>Argument, meist das Profil</td></tr>
+      <tr><td class="zahl">3 bis 7</td><td>je nach Kommando</td></tr>
+      <tr><td class="zahl">ab 8</td><td>Nutzdaten</td></tr>
+    </table>
+
+    <h3>Kommandos</h3>
+    <table>
+      <tr><th class="zahl">Nr.</th><th>Bedeutung</th><th>Anmerkung</th></tr>
+      <tr><td class="zahl">0x02</td><td>Konfigurationsblock schreiben</td><td>vorher lesen, nur die noetigen Felder aendern</td></tr>
+      <tr><td class="zahl">0x07</td><td>Bild mit einer Farbe je Leuchtstelle</td><td>Direktmodus</td></tr>
+      <tr><td class="zahl">0x82</td><td>Konfigurationsblock anfordern</td><td>danach Feature-Report lesen</td></tr>
+      <tr><td class="zahl">0xA6</td><td>dauerhaft ablegen</td><td><code>[3]=0x4B</code>, <code>[6]=</code> Profil plus eins</td></tr>
+      <tr><td class="zahl">0x81</td><td>aktuelles Profil abfragen</td><td>Antwort in Nutzbyte 5</td></tr>
+      <tr><td class="zahl">0x03</td><td>Tastenbelegung</td><td>von urblightning nicht verwendet</td></tr>
+      <tr><td class="zahl">0x05</td><td>Makro</td><td>von urblightning nicht verwendet</td></tr>
+    </table>
+
+    <h3>Konfigurationsblock</h3>
+    <p>Positionen gerechnet ab Anfang des 520-Byte-Puffers.</p>
+    <table>
+      <tr><th class="zahl">Byte</th><th>Inhalt</th><th>Bereich</th></tr>
+      <tr><td class="zahl">9</td><td>Effektnummer</td><td>0 bis 15</td></tr>
+      <tr><td class="zahl">10</td><td>Helligkeit</td><td>0 bis 4, null bedeutet aus</td></tr>
+      <tr><td class="zahl">11</td><td>Tempo</td><td>1 bis 4</td></tr>
+      <tr><td class="zahl">12 + Effektnummer</td><td>Platz in der Farbliste</td><td>0 bis 6, oder 7 fuer selbst gewaehlt</td></tr>
+      <tr><td class="zahl">28</td><td>Windows-Taste gesperrt</td><td>0 oder 1</td></tr>
+      <tr><td class="zahl">29</td><td>Laufrichtung</td><td>0 oder 1</td></tr>
+    </table>
+
+    <div class="hinweis">
+      <p>
+        Jeder Effekt hat einen eigenen Farbplatz. Der hoechste von urblightning
+        verwendete Effekt hat die Nummer 12, sein Farbplatz liegt damit bei Byte
+        24 und kollidiert nicht mit der Windows-Sperre bei Byte 28. Ein Test
+        sichert diese Grenze ab.
+      </p>
+    </div>
+
+    <h3>Farbliste der Firmware</h3>
+    <p>
+      Die Firmware speichert keine Farbwerte, sondern nur einen Platz in dieser
+      Liste. Freie Farben gibt es ausschliesslich im Direktmodus.
+    </p>
+    <table>
+      <tr><th class="zahl">Platz</th><th>Farbe</th></tr>
+      <tr><td class="zahl">0</td><td>Weiss <code>#FFFFFF</code></td></tr>
+      <tr><td class="zahl">1</td><td>Rot <code>#FF0000</code></td></tr>
+      <tr><td class="zahl">2</td><td>Orange <code>#FFA500</code></td></tr>
+      <tr><td class="zahl">3</td><td>Gruen <code>#00FF00</code></td></tr>
+      <tr><td class="zahl">4</td><td>Azur <code>#007FFF</code></td></tr>
+      <tr><td class="zahl">5</td><td>Blau <code>#0000FF</code></td></tr>
+      <tr><td class="zahl">6</td><td>Violett <code>#8B00FF</code></td></tr>
+      <tr><td class="zahl">7</td><td>kein fester Wert, die Firmware waehlt selbst</td></tr>
+    </table>
+
+    <h3>Effekte der Firmware</h3>
+    <table>
+      <tr><th class="zahl">Nr.</th><th>Bezeichnung des Herstellers</th><th>Zuordnung in urblightning</th></tr>
+      <tr><td class="zahl">0</td><td>Neon Stream</td><td>Welle</td></tr>
+      <tr><td class="zahl">1</td><td>Ripple</td><td>nicht verwendet</td></tr>
+      <tr><td class="zahl">2</td><td>Twinkling Stars</td><td>Funkeln</td></tr>
+      <tr><td class="zahl">3</td><td>Rainbow Roulette</td><td>Regenbogen</td></tr>
+      <tr><td class="zahl">4 bis 6</td><td>Retro Snake, Ornament, Shadow Out</td><td>nicht verwendet</td></tr>
+      <tr><td class="zahl">7</td><td>Color Loop</td><td>Farbwechsel</td></tr>
+      <tr><td class="zahl">8</td><td>Respiratory</td><td>Atmen</td></tr>
+      <tr><td class="zahl">9</td><td>Constant On</td><td>Statisch, und Aus mit Helligkeit null</td></tr>
+      <tr><td class="zahl">10, 11</td><td>Ripples Out, Reaction</td><td>nicht verwendet</td></tr>
+      <tr><td class="zahl">12</td><td>Flash Away</td><td>Blitz</td></tr>
+      <tr><td class="zahl">13 bis 15</td><td>Snow, Merge, Ping Pong</td><td>nicht verwendet</td></tr>
+    </table>
+    <p>
+      Die Firmware kennt keinen Aus-Zustand. Ausgeschaltet wird ueber die
+      Helligkeitsstufe null bei laufendem Effekt.
+    </p>
+
+    <h2>Direktmodus</h2>
+    <p>
+      Es gibt kein Kommando, das den Direktmodus einschaltet. Gesendete Bilder
+      ueberdecken den laufenden Firmware-Effekt, solange sie kommen. Hoert man
+      auf zu senden, uebernimmt die Firmware wieder. urblightning schreibt beim
+      Verlassen ausdruecklich den letzten Firmware-Zustand zurueck, damit nicht
+      das zuletzt gesendete Bild stehen bleibt.
+    </p>
+    <p>
+      Das Raster hat 126 Leuchtstellen, von denen 105 mit Tasten belegt sind.
+      Die uebrigen bleiben wirkungslos. Die Farbkanaele liegen nicht als Tripel
+      hintereinander, sondern in drei getrennten Bloecken.
+    </p>
+    <table>
+      <tr><th>Block</th><th class="zahl">von</th><th class="zahl">bis</th></tr>
+      <tr><td>Rot</td><td class="zahl">8</td><td class="zahl">133</td></tr>
+      <tr><td>Gruen</td><td class="zahl">134</td><td class="zahl">259</td></tr>
+      <tr><td>Blau</td><td class="zahl">260</td><td class="zahl">385</td></tr>
+    </table>
+    <p>
+      Die Herstellersoftware sendet alle 40 Millisekunden ein Bild, also 25 je
+      Sekunde. urblightning haelt sich daran.
+    </p>
+
+    <h2>Lesen des Konfigurationsblocks</h2>
+    <pre><code>// 1. Block anfordern
+send_feature_report([0x07, 0x82, 0x01, 0, ...]);   // 520 Byte
+
+// 2. Block abholen
+let mut buffer = [0u8; 520];
+buffer[0] = 0x07;
+get_feature_report(&amp;mut buffer);</code></pre>
+    <div class="warnung">
+      <p>
+        Ob die Antwort die Report-Kennung enthaelt, ist nicht einheitlich. Die
+        Herstellersoftware rechnet damit, dass sie fehlt, und rueckt den Block um
+        ein Byte zurecht. urblightning prueft das erste Byte und richtet nur aus,
+        wenn es noetig ist. Ohne diese Pruefung waeren saemtliche Feldpositionen
+        um eins verschoben.
+      </p>
+    </div>
+
+    <h2>Was noch fehlt</h2>
+    <ul>
+      <li>
+        Die Zuordnung von Leuchtstelle zu Taste. Sie steht in der
+        Herstellersoftware unter <code>backend/others/SKLocation.js</code>. Ohne
+        sie wird das Raster als durchgehende Kette gefuehrt, was fuer laufende
+        Effekte ausreicht, fuer eine Beleuchtung einzelner Tasten aber nicht.
+      </li>
+      <li>
+        Tastendruecke kommen als Ereignis auf der Sammlung <code>0xFF00</code>
+        an, erkennbar an <code>0x04 0xF8</code>, danach Stelle und Zustand.
+        Damit liessen sich Effekte bauen, die auf Anschlaege reagieren.
+      </li>
+    </ul>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Gehoert zu
+      <code>crates/urb-drivers/src/trust/keyboard/protocol.rs</code>.
+    </p>
+  </body>
+</html>

@@ -2,7 +2,6 @@
 **/target
 /ui/node_modules
 /ui/dist
-/docs/*.pdf
 node_modules
 .DS_Store
 *.log
