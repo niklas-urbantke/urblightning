@@ -1,0 +1,27 @@
+# udev-Regeln fuer urblightning
+#
+# Ohne diese Regeln gehoeren die Geraeteknoten unter /dev/hidraw* dem
+# Systemverwalter, und urblightning kann die Beleuchtung nicht ansprechen.
+#
+# TAG+="uaccess" laesst systemd-logind eine Zugriffsliste fuer den gerade
+# angemeldeten Nutzer setzen. Das ist einer festen Gruppe vorzuziehen, weil der
+# Zugriff mit der Abmeldung wieder verschwindet und nicht dauerhaft an jedem
+# Konto haengt.
+#
+# Installation:
+#   sudo install -m 0644 60-urblightning.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger --subsystem-match=hidraw
+# Danach die Geraete einmal aus- und wieder einstecken oder neu anmelden.
+
+# MSI Mystic Light, Mainboard MPG B550 Gaming Plus (MS-7C56)
+KERNEL=="hidraw*", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7c56", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7c56", MODE="0660", TAG+="uaccess"
+
+# Trust GXT 871 ZORA, Tastatur auf Sinowealth-Baustein
+KERNEL=="hidraw*", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="0348", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="0348", MODE="0660", TAG+="uaccess"
+
+# Trust GXT 923 YBAR, kabellose Maus mit Empfaenger
+KERNEL=="hidraw*", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="030f", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="030f", MODE="0660", TAG+="uaccess"

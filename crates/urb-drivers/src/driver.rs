@@ -1,0 +1,82 @@
+//! Die Schnittstelle, die jeder Treiber erfuellt.
+//!
+//! Die Trennung laeuft entlang der Frage, wer den Effekt rechnet:
+//!
+//! - [`RgbDevice::apply_effect`] reicht einen Effekt an die Firmware durch. Er
+//!   laeuft danach ohne urblightning weiter, auch wenn die Anwendung beendet wird.
+//! - [`RgbDevice::write_frame`] schreibt fertig gerechnete Farbwerte. Damit
+//!   laesst sich jeder Effekt darstellen, aber nur solange die Anwendung laeuft.
+//!
+//! Welcher Weg genommen wird, entscheidet nicht der Treiber allein, sondern die
+//! Effektmaschine anhand von `DeviceInfo::capabilities`.
+
+use urb_core::{DeviceFrame, DeviceInfo, EffectSettings, Result};
+
+/// Ein angeschlossenes, geoeffnetes Beleuchtungsgeraet.
+///
+/// Die Aufrufe sind nicht nebenlaeufig gedacht. Jedes Geraet gehoert genau
+/// einem Besitzer, die Serialisierung uebernimmt die Ebene darueber.
+pub trait RgbDevice: Send {
+    fn info(&self) -> &DeviceInfo;
+
+    /// Setzt einen Effekt fuer eine Zone in der Firmware.
+    ///
+    /// Gibt `Error::Unsupported` zurueck, wenn die Firmware diesen Effekt nicht
+    /// kennt. Der Aufrufer weicht dann auf [`RgbDevice::write_frame`] aus.
+    fn apply_effect(&mut self, zone_index: usize, effect: &EffectSettings) -> Result<()>;
+
+    /// Schaltet den Direktmodus scharf oder ab.
+    ///
+    /// Viele Geraete brauchen dafuer ein eigenes Kommando und nehmen erst
+    /// danach Frames an. Treiber ohne Direktmodus geben `Unsupported` zurueck.
+    fn set_direct_mode(&mut self, _enabled: bool) -> Result<()> {
+        Ok(())
+    }
+
+    /// Schreibt fertige Farbwerte fuer alle Zonen des Geraets.
+    fn write_frame(&mut self, frame: &DeviceFrame) -> Result<()>;
+
+    /// Uebernimmt die aktuellen Einstellungen dauerhaft in den Flash-Speicher.
+    ///
+    /// Wird nur auf ausdrueckliche Anweisung des Nutzers aufgerufen. Der
+    /// Flash-Speicher der Geraete vertraegt nur begrenzt viele Schreibvorgaenge,
+    /// deshalb laeuft der Alltagsbetrieb ausschliesslich fluechtig.
+    fn persist(&mut self) -> Result<()>;
+
+    /// Bringt das Geraet in einen Zustand, in dem es ohne urblightning
+    /// sinnvoll weiterleuchtet. Wird beim Beenden aufgerufen.
+    fn release(&mut self) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// Erkennt Geraete eines Herstellers und oeffnet sie.
+///
+/// Jeder Treiber bringt genau eine Fabrik mit. Die Registrierung sammelt sie
+/// ein, damit ein neuer Treiber nur an einer Stelle eingetragen werden muss.
+pub trait DriverFactory: Send + Sync {
+    /// Kurzname, taucht in `DeviceInfo::driver` und in Protokollmeldungen auf.
+    fn name(&self) -> &'static str;
+
+    /// Sucht passende Geraete und oeffnet sie.
+    ///
+    /// Ein Treiber, der nichts findet, gibt eine leere Liste zurueck. Fehler
+    /// beim Oeffnen eines einzelnen Geraets werden protokolliert und
+    /// uebersprungen, damit ein defektes Geraet nicht die uebrigen blockiert.
+    fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>>;
+}
+
+/// Was eine Fabrik zum Suchen braucht.
+pub struct ProbeContext {
+    /// Gemeinsamer hidapi-Zustand. Wird einmal angelegt und geteilt, weil das
+    /// wiederholte Aufzaehlen aller USB-Geraete sonst spuerbar Zeit kostet.
+    pub hid: hidapi::HidApi,
+}
+
+impl ProbeContext {
+    pub fn new() -> Result<Self> {
+        let hid = hidapi::HidApi::new()
+            .map_err(|err| urb_core::Error::transport(format!("hidapi nicht verfuegbar: {err}")))?;
+        Ok(Self { hid })
+    }
+}

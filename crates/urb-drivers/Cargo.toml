@@ -1,0 +1,13 @@
+[package]
+name = "urb-drivers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Hardwaretreiber fuer urblightning: MSI Mystic Light, Trust-Peripherie, OpenRGB-Bruecke"
+
+[dependencies]
+urb-core = { workspace = true }
+hidapi = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
