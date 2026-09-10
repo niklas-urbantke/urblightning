@@ -148,6 +148,7 @@ mod tests {
                 ..Default::default()
             },
             note: None,
+            settings: Vec::new(),
         }
     }
 

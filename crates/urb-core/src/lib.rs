@@ -15,6 +15,7 @@ pub mod effect;
 pub mod error;
 pub mod frame;
 pub mod profile;
+pub mod setting;
 
 pub use color::{Hsv, Rgb};
 pub use device::{Capabilities, DeviceId, DeviceInfo, DeviceKind, Zone, ZoneKind};
@@ -22,3 +23,4 @@ pub use effect::{Direction, EffectKind, EffectSettings};
 pub use error::{Error, Result};
 pub use frame::{DeviceFrame, ZoneFrame};
 pub use profile::{DeviceProfile, Profile};
+pub use setting::{DeviceSetting, SettingKind, SettingOption};

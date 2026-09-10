@@ -341,6 +341,7 @@ fn build_device_info(product_id: u16, model: &str, index: usize, current: &Confi
             firmware_palette: None,
         },
         note: None,
+        settings: Vec::new(),
     }
 }
 

@@ -41,6 +41,11 @@ pub enum EngineCommand {
         zone_index: usize,
         led_count: usize,
     },
+    SetSetting {
+        device: DeviceId,
+        key: String,
+        value: i64,
+    },
     /// Einstellungen eines Geraets dauerhaft in dessen Flash-Speicher schreiben.
     Persist(DeviceId),
     Shutdown,
@@ -141,7 +146,10 @@ fn run(
                 publish(&snapshot, &engine, failures);
             }
             Err(RecvTimeoutError::Timeout) => {
-                let failures = engine.tick();
+                let mut failures = engine.tick();
+                // Geraete, die Aenderungen sammeln, bekommen hier die
+                // Gelegenheit, sie abzugeben
+                failures.extend(engine.flush());
                 if !failures.is_empty() {
                     publish(&snapshot, &engine, failures);
                 }
@@ -162,6 +170,13 @@ fn handle(engine: &mut LightingEngine, command: EngineCommand) -> Vec<DeviceFail
 
         EngineCommand::SetZoneLedCount { device, zone_index, led_count } => {
             match engine.set_zone_led_count(&device, zone_index, led_count) {
+                Ok(()) => Vec::new(),
+                Err(error) => vec![DeviceFailure { device, message: error.to_string() }],
+            }
+        }
+
+        EngineCommand::SetSetting { device, key, value } => {
+            match engine.set_setting(&device, &key, value) {
                 Ok(()) => Vec::new(),
                 Err(error) => vec![DeviceFailure { device, message: error.to_string() }],
             }

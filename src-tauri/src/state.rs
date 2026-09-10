@@ -101,6 +101,11 @@ impl AppState {
         self.apply(self.working_profile())
     }
 
+    /// Aendert eine Geraeteeinstellung jenseits der Beleuchtung.
+    pub fn set_device_setting(&self, device: DeviceId, key: String, value: i64) -> Result<()> {
+        self.send(EngineCommand::SetSetting { device, key, value })
+    }
+
     pub fn persist_device(&self, device: DeviceId) -> Result<()> {
         self.send(EngineCommand::Persist(device))
     }

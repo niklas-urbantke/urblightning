@@ -55,6 +55,21 @@ pub fn set_zone_led_count(
     Ok(())
 }
 
+/// Aendert eine Geraeteeinstellung jenseits der Beleuchtung, etwa eine DPI-Stufe.
+///
+/// Der Schluessel stammt aus der Geraetebeschreibung. Der Treiber begrenzt den
+/// Wert selbst auf das, was die Firmware darstellen kann.
+#[tauri::command]
+pub fn set_device_setting(
+    state: State<'_, AppState>,
+    device: DeviceId,
+    key: String,
+    value: i64,
+) -> CommandResult<()> {
+    state.set_device_setting(device, key, value)?;
+    Ok(())
+}
+
 /// Schreibt die aktuellen Einstellungen dauerhaft in den Speicher des Geraets.
 ///
 /// Nur auf ausdrueckliche Anweisung. Der Flash-Speicher vertraegt eine

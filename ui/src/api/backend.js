@@ -36,6 +36,8 @@ export const backend = {
   listDevices: () => call("list_devices"),
   setZoneLedCount: (device, zoneIndex, ledCount) =>
     call("set_zone_led_count", { device, zoneIndex, ledCount }),
+  setDeviceSetting: (device, key, value) =>
+    call("set_device_setting", { device, key, value }),
   persistDevice: (device) => call("persist_device", { device }),
 
   getWorkingProfile: () => call("get_working_profile"),

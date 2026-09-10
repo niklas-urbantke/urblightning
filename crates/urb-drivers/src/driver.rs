@@ -48,6 +48,29 @@ pub trait RgbDevice: Send {
     /// Schreibt fertige Farbwerte fuer alle Zonen des Geraets.
     fn write_frame(&mut self, frame: &DeviceFrame) -> Result<()>;
 
+    /// Aendert eine Einstellung jenseits der Beleuchtung.
+    ///
+    /// Der Schluessel stammt aus `DeviceInfo::settings`. Geraete ohne solche
+    /// Einstellungen lehnen jeden Aufruf ab.
+    fn set_setting(&mut self, key: &str, _value: i64) -> Result<()> {
+        Err(urb_core::Error::unsupported(
+            &self.info().id,
+            format!("Einstellung {key} gibt es hier nicht"),
+        ))
+    }
+
+    /// Schreibt aufgeschobene Aenderungen.
+    ///
+    /// Wird regelmaessig aufgerufen, wenn gerade nichts anderes zu tun ist.
+    /// Gedacht fuer Geraete, deren Schreibvorgang teuer ist: sie sammeln
+    /// Aenderungen und geben sie hier gebuendelt ab, statt bei jeder
+    /// Reglerbewegung einzeln zu schreiben.
+    ///
+    /// Die Voreinstellung tut nichts, weil die meisten Geraete sofort schreiben.
+    fn flush(&mut self) -> Result<()> {
+        Ok(())
+    }
+
     /// Uebernimmt die aktuellen Einstellungen dauerhaft in den Flash-Speicher.
     ///
     /// Wird nur auf ausdrueckliche Anweisung des Nutzers aufgerufen. Der

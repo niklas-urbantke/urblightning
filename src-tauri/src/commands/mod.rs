@@ -21,6 +21,7 @@ macro_rules! command_handlers {
         tauri::generate_handler![
             $crate::commands::devices::list_devices,
             $crate::commands::devices::set_zone_led_count,
+            $crate::commands::devices::set_device_setting,
             $crate::commands::devices::persist_device,
             $crate::commands::lighting::get_working_profile,
             $crate::commands::lighting::set_zone_effect,

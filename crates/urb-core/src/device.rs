@@ -178,6 +178,12 @@ pub struct DeviceInfo {
     /// Hinweis fuer die Oberflaeche, etwa warum ein Geraet nicht steuerbar ist.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// Einstellungen jenseits der Beleuchtung, etwa DPI-Stufen einer Maus.
+    ///
+    /// Leer bei Geraeten, die nur leuchten. Die Oberflaeche baut daraus
+    /// selbsttaetig Bedienelemente, ohne das Geraet zu kennen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settings: Vec<crate::setting::DeviceSetting>,
 }
 
 impl DeviceInfo {

@@ -264,6 +264,16 @@ impl ProfileBlock {
         self.bytes[start..start + 6].copy_from_slice(&bytes);
     }
 
+    /// Setzt die Abfragerate ueber ihre Kennung, nicht ueber den Wert in Hertz.
+    pub fn set_polling_rate(&mut self, index: u8) {
+        let highest = (POLLING_RATES_HZ.len() - 1) as u8;
+        self.bytes[offsets::POLLING_RATE] = index.min(highest);
+    }
+
+    pub fn polling_rate(&self) -> u8 {
+        self.bytes[offsets::POLLING_RATE]
+    }
+
     /// Legt die Aufloesung einer DPI-Stufe fest.
     ///
     /// `dots` wird auf den naechsten darstellbaren Wert gerundet, weil die

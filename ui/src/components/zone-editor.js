@@ -17,6 +17,7 @@ import {
   createPaletteField,
   createSlider,
 } from "./controls.js";
+import { createDeviceSettings } from "./device-settings.js";
 import { createEffectPicker } from "./effect-picker.js";
 
 /** Beschriftung der Farbfelder je Position in der Palette. */
@@ -77,6 +78,9 @@ export function createZoneEditor() {
       createColorSection(effect, device),
       createSliderSection(effect),
       zone?.resizable ? createLengthSection(device, zone) : null,
+      // Einstellungen des Geraets, etwa DPI-Stufen. Stehen unter der
+      // Beleuchtung, weil sie seltener gebraucht werden.
+      ...createDeviceSettings(device),
       device?.capabilities.persistent ? createPersistSection(device) : null,
     );
   }

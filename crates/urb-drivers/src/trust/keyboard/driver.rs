@@ -302,6 +302,7 @@ fn build_device_info(product_id: u16, model: &str, index: usize) -> DeviceInfo {
             )
             .to_string(),
         ),
+        settings: Vec::new(),
     }
 }
 

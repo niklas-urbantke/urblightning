@@ -191,6 +191,25 @@ impl LightingEngine {
             .unwrap_or(33)
     }
 
+    /// Aendert eine Geraeteeinstellung jenseits der Beleuchtung.
+    pub fn set_setting(&mut self, device: &DeviceId, key: &str, value: i64) -> Result<(), Error> {
+        self.registry.get_mut(device)?.set_setting(key, value)
+    }
+
+    /// Gibt aufgeschobene Schreibvorgaenge ab.
+    ///
+    /// Manche Geraete sammeln Aenderungen, weil ihr Schreibvorgang teuer ist.
+    /// Der Aufruf gibt ihnen regelmaessig Gelegenheit, sie abzugeben.
+    pub fn flush(&mut self) -> Vec<DeviceFailure> {
+        let mut failures = Vec::new();
+        for device in self.registry.iter_mut() {
+            if let Err(error) = device.flush() {
+                failures.push(DeviceFailure::new(&device.info().id.clone(), error));
+            }
+        }
+        failures
+    }
+
     /// Uebernimmt die aktuellen Einstellungen eines Geraets in seinen Flash-Speicher.
     pub fn persist(&mut self, device: &DeviceId) -> Result<(), Error> {
         self.registry.get_mut(device)?.persist()

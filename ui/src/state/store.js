@@ -236,6 +236,13 @@ export const actions = {
     });
   },
 
+  async setDeviceSetting(deviceId, key, value) {
+    await guard(async () => {
+      await backend.setDeviceSetting(deviceId, key, value);
+      await refresh();
+    });
+  },
+
   async persistDevice(deviceId) {
     await guard(async () => {
       await backend.persistDevice(deviceId);
