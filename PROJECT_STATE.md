@@ -127,12 +127,42 @@ geprueft.
 
 ### Trust GXT 923 YBAR
 
-Kein Protokoll bekannt. Das Steuerinterface ist Nummer 2, herstellereigene
-Sammlung auf Usage Page `0xFF01`, 64 Byte ein und aus, ohne Report-Kennung.
-Kein offenes Projekt unterstuetzt dieses Modell.
+**Protokoll bekannt, Umsetzung bewusst zurueckgestellt.**
 
-Der naechste Schritt waere ein Mitschnitt der Herstellersoftware. Anleitung in
-`docs/protokolle/trust-ybar.html`.
+Gewonnen aus der Herstellersoftware, anders als bei der Tastatur aber aus dem
+Maschinencode: das Programm ist nativ geschrieben, nicht in JavaScript. Die
+vollstaendigen Angaben stehen in `docs/protokolle/trust-ybar.html`.
+
+- Interface 2, Sammlung Usage Page `0xFF01` Usage `0x01`, Berichte ohne Kennung
+- Zwei Stufen: acht Byte Feature-Report als Kopf
+  (`[Kommando, Argument, 0,0,0,0, Laenge niederwertig, Laenge hoeherwertig]`),
+  danach die Nutzdaten in 64-Byte-Paketen ueber den Ausgangsendpunkt
+- Nach jedem Paket 20 Millisekunden Pause
+- Sechs Kommandos: `0x00` Leerlauf, `0x01` Profil waehlen, `0x02` Profilblock,
+  `0x04` Makroblock, `0x08` uebernehmen, `0x0E` entsperren
+- Beleuchtung im Profilblock: Effektnummer bei `0x0F`, dazu fuenf Eintraege zu
+  je sechs Byte ab `0x40`, Aufbau
+  `[Farbherkunft, Helligkeit, Tempo, Rot, Gruen, Blau]`
+- Fuenf Effekte: 0 Aus, 1 Pulse, 2 Static, 3 Breathing, 4 Stream Breathing.
+  Nummern darueber gehoeren anderen Modellen und duerfen nicht gesendet werden
+- Freie Farbwerte, keine feste Auswahl wie bei der Tastatur
+- In der Software gibt es keine Firmware-Kommandos, belegt durch drei
+  unabhaengige Pruefungen
+
+**Warum trotzdem nichts geschrieben wird:** Es gibt keinen fluechtigen
+Schreibweg. Jede Aenderung schreibt den kompletten 512-Byte-Profilblock in den
+Dauerspeicher. Lesen laesst sich der Block nicht, er muesste also vollstaendig
+selbst erzeugt werden, einschliesslich DPI-Stufen und Tastenbelegung. Von denen
+sind rund 470 Byte noch nicht entschluesselt, und ein unvollstaendiger Block
+loescht diese Einstellungen.
+
+Zwei Regeln stehen fuer den spaeteren Treiber schon fest:
+
+- Keine gerechneten Effekte auf diesem Geraet, jedes Bild waere ein
+  Schreibvorgang in den Dauerspeicher
+- Nur die sechs bekannten Kommandos zulassen, alles andere abweisen. Erlauben
+  statt verbieten, weil unbekannte Kommandos moeglicherweise in das
+  Ladeprogramm fuehren
 
 ## Oberflaeche
 
@@ -175,10 +205,11 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
 
 ## Was noch offen ist
 
-1. **Maus GXT 923.** Braucht einen USB-Mitschnitt der Herstellersoftware. Der
-   Weg steht vollstaendig in `docs/protokolle/trust-ybar.html`. Bei der Tastatur
-   hat das Auseinandernehmen der Windows-Software funktioniert, bei der Maus
-   steht der Versuch noch aus.
+1. **Maus GXT 923.** Das Protokoll ist bekannt, es fehlt der Bauplan der
+   uebrigen rund 470 Byte des Profilblocks: DPI-Tabelle, Abfragerate,
+   Tastenbelegung und die Vorgabewerte des Zuruecksetzens. Sie stehen alle im
+   Serialisierer der Herstellersoftware und sind reine Fleissarbeit. Erst danach
+   darf der erste Schreibvorgang stattfinden.
 2. **Bestaetigung an der Beleuchtung selbst.** Die Befehle laufen fehlerfrei
    durch, dass die LEDs tatsaechlich das Richtige tun, ist bisher nicht mit
    eigenen Augen geprueft.

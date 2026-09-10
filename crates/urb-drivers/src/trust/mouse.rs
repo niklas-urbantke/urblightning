@@ -1,12 +1,33 @@
 //! Maus Trust GXT 923 YBAR.
 //!
-//! Wird erkannt, aber nicht angesteuert. Fuer dieses Modell liegt kein
-//! Protokoll vor: die Herstellersoftware der Maus ist eine andere als die der
-//! Tastatur und war nicht auf dieselbe Weise auszuwerten.
+//! Wird erkannt, aber noch nicht angesteuert.
 //!
-//! Geraten wird bewusst nichts. Bei Geraeten dieser Bauart fuehrt dieselbe
-//! Report-Kennung, ueber die die Beleuchtung laeuft, auch in das Ladeprogramm
-//! der Firmware. Ein falsch geratenes Kommando macht die Maus unbrauchbar.
+//! # Das Protokoll ist bekannt
+//!
+//! Es liess sich aus der Herstellersoftware gewinnen, anders als bei der
+//! Tastatur allerdings aus dem Maschinencode: dieses Programm ist nativ
+//! geschrieben und nicht in lesbarem JavaScript. Die vollstaendigen Angaben
+//! stehen in `docs/protokolle/trust-ybar.html`.
+//!
+//! # Warum trotzdem nichts geschrieben wird
+//!
+//! Die Maus kennt keinen fluechtigen Schreibweg. Jede Aenderung schreibt den
+//! kompletten 512-Byte-Profilblock in ihren Dauerspeicher. Lesen laesst sich
+//! der Block nicht, er muesste also vollstaendig selbst erzeugt werden,
+//! einschliesslich DPI-Stufen und Tastenbelegung. Von denen sind rund 470 Byte
+//! noch nicht entschluesselt.
+//!
+//! Ein unvollstaendiger Block wuerde diese Einstellungen loeschen. Deshalb
+//! bleibt es beim Erkennen, bis der Bauplan vollstaendig ist.
+//!
+//! Zwei Regeln stehen fuer den spaeteren Treiber bereits fest:
+//!
+//! - Keine gerechneten Effekte auf diesem Geraet. Jedes Bild waere ein
+//!   Schreibvorgang in den Dauerspeicher. Bewegtes laeuft ausschliesslich ueber
+//!   die Effektmaschine der Maus.
+//! - Nur die sechs bekannten Kommandos zulassen und jeden anderen Wert
+//!   abweisen. Erlauben statt verbieten, weil sich nicht feststellen laesst,
+//!   was unbekannte Kommandos in der Firmware ausloesen.
 //!
 //! Die Maus erscheint trotzdem in der Uebersicht. Ein Geraet, das
 //! stillschweigend fehlt, sieht aus wie ein Erkennungsfehler und schickt die
@@ -31,10 +52,11 @@ const PRODUCT_GXT_923: u16 = 0x030F;
 const CONTROL_INTERFACE: i32 = 2;
 
 const NOTE: &str = concat!(
-    "Erkannt, aber nicht ansteuerbar. Fuer dieses Modell liegt kein Protokoll vor. ",
-    "Geratene Pakete koennen die Firmware zerstoeren, deshalb schreibt urblightning ",
-    "hier nichts. Wie die Unterstuetzung nachgeliefert werden kann, steht in ",
-    "docs/protokolle/trust-ybar.html."
+    "Erkannt, aber noch nicht ansteuerbar. Das Protokoll ist bekannt, aber die Maus ",
+    "schreibt jede Aenderung in ihren Dauerspeicher und laesst sich nicht auslesen. ",
+    "Ein unvollstaendig erzeugter Profilblock wuerde DPI-Stufen und Tastenbelegung ",
+    "loeschen. Solange der Bauplan nicht vollstaendig ist, schreibt urblightning hier ",
+    "nichts. Einzelheiten in docs/protokolle/trust-ybar.html."
 );
 
 pub struct TrustMouseFactory;

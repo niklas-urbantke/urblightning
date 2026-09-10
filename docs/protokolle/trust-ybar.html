@@ -3,135 +3,228 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Trust GXT 923 YBAR, Stand der Kenntnis</title>
+    <title>Protokoll Trust GXT 923 YBAR</title>
     <link rel="stylesheet" href="../stil/doku.css" />
   </head>
   <body>
     <h1>Trust GXT 923 YBAR</h1>
-    <p class="untertitel">Kabellose Maus, USB 145F:030F. Erkannt, aber nicht angesteuert.</p>
-    <p class="stand">Stand 10.09.2026. Umgesetzt in <code>crates/urb-drivers/src/trust/mouse.rs</code>.</p>
+    <p class="untertitel">Kabellose Maus, USB 145F:030F</p>
+    <p class="stand">
+      Stand 10.09.2026. Protokoll bekannt, aber noch nicht umgesetzt. Der Grund
+      steht unter <a href="#hindernis">Warum noch nichts geschrieben wird</a>.
+    </p>
 
-    <div class="gefahr">
-      <p>
-        <strong>Warum hier nichts geschrieben wird:</strong> Fuer dieses Modell
-        liegt kein Protokoll vor. Bei Geraeten dieser Bauart fuehrt dieselbe
-        Report-Kennung, ueber die die Beleuchtung laeuft, auch in das
-        Ladeprogramm der Firmware. OpenRGB hat seine Treiber fuer eine ganze
-        Geraetefamilie abgeschaltet, nachdem Tastaturen unbrauchbar wurden, weil
-        Hersteller dieselben USB-Kennungen fuer andere Firmware verwenden. Ein
-        geratenes Paket ist hier kein Versuch, sondern ein Risiko.
-      </p>
-    </div>
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Aus der Herstellersoftware, aber anders als bei der Tastatur. Diese hier
+      ist keine Electron-Anwendung, sondern ein natives Programm in C++
+      (<code>GamingXTrust.exe</code>, rund 824 KB, Oberflaeche mit DuiLib).
+      Lesbares JavaScript gibt es nicht.
+    </p>
+    <p>
+      Trotzdem war das Protokoll vollstaendig zu gewinnen: die Uebertragung
+      steckt in einer kleinen Hilfsbibliothek von 80 KB, und die Pakete werden
+      mit fest eingetragenen Zahlenwerten zusammengesetzt. Die Angaben stammen
+      aus der Zerlegung des Maschinencodes und aus den XML-Dateien der
+      Oberflaeche.
+    </p>
+    <p>
+      Die Maus laeuft in der Software unter der internen Bezeichnung MS_4. Das
+      kabelgebundene Schwestermodell Ybar+ (<code>145F:0310</code>) ist MS_3 und
+      hat eine <strong>andere Effektliste</strong>. Dessen Tabelle darf nicht
+      uebernommen werden.
+    </p>
 
-    <h2>Was gesichert ist</h2>
-    <p>Aus den HID-Deskriptoren des angeschlossenen Geraets ausgelesen.</p>
+    <h2>Schnittstelle</h2>
     <table>
-      <tr><th class="zahl">Interface</th><th>Sammlung</th><th>Berichte</th><th>Vermutete Aufgabe</th></tr>
-      <tr>
-        <td class="zahl">0</td>
-        <td>Tastatur und Consumer</td>
-        <td>ohne Kennung, dazu ein Feature mit 64 Byte</td>
-        <td>Sondertasten, zweiter Konfigurationsweg</td>
-      </tr>
-      <tr>
-        <td class="zahl">1</td>
-        <td>Maus, System, Consumer</td>
-        <td>Kennungen 0x02 bis 0x05, 0x07, 0x0B</td>
-        <td>Eingabe, Zustandsmeldungen</td>
-      </tr>
-      <tr>
-        <td class="zahl">2</td>
-        <td>Usage Page <code>0xFF01</code>, Usage <code>0x01</code></td>
-        <td>ohne Kennung: 64 Byte ein, 64 Byte aus, 8 Byte Feature</td>
-        <td><strong>hier liegt die Steuerung</strong></td>
-      </tr>
+      <tr><th>Merkmal</th><th>Wert</th></tr>
+      <tr><td>USB-Kennung</td><td><code>145F:030F</code></td></tr>
+      <tr><td>Interface</td><td class="zahl">2</td></tr>
+      <tr><td>Sammlung</td><td>Usage Page <code>0xFF01</code>, Usage <code>0x01</code></td></tr>
+      <tr><td>Berichte</td><td>ohne Kennung, deshalb fuehrendes Nullbyte noetig</td></tr>
     </table>
     <p>
-      Interface 2 ist das einzige mit einem eigenen Ausgangsendpunkt und die
-      einzige reine Herstellersammlung. Das ist der uebliche Weg fuer
-      Konfigurationsbefehle bei Geraeten dieser Herkunft.
+      Die Software verwendet <strong>beide</strong> Wege des Interface, und zwar
+      zwingend nacheinander: ein acht Byte langer Feature-Report als Kopf, danach
+      die Nutzdaten in 64-Byte-Paketen ueber den Ausgangsendpunkt.
+    </p>
+    <table>
+      <tr><th>Weg</th><th class="zahl">Bytes auf dem Draht</th><th>Aufgabe</th></tr>
+      <tr><td>Feature-Report</td><td class="zahl">9</td><td>Kopf: Kommando, Argument, Laenge</td></tr>
+      <tr><td>Interrupt aus</td><td class="zahl">65</td><td>Nutzdaten, je 64 Byte</td></tr>
+    </table>
+    <p>
+      Das jeweils erste Byte ist die Report-Kennung <code>0x00</code>, danach
+      folgen die eigentlichen Daten. Ein Lesezugriff findet nicht statt: die
+      Bibliothek stellt ihn bereit, die Software ruft ihn fuer dieses Geraet nie
+      auf.
     </p>
     <div class="hinweis">
       <p>
-        Die Berichte auf Interface 2 tragen keine Kennung. hidapi verlangt in
-        diesem Fall ein vorangestelltes Nullbyte, man schreibt also 65 Byte fuer
-        einen 64-Byte-Bericht und liest 64.
+        Nach <em>jedem</em> Paket wartet die Software 20 Millisekunden, in beiden
+        Stufen. Das ist kein Zufallswert, sondern geschieht ausnahmslos, und
+        sollte uebernommen werden.
       </p>
     </div>
 
-    <h2>Was nicht gesichert ist</h2>
+    <h3>Kopf, acht Byte</h3>
+    <table>
+      <tr><th class="zahl">Byte</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0</td><td>Kommando</td></tr>
+      <tr><td class="zahl">1</td><td>Argument, meist der Profilindex</td></tr>
+      <tr><td class="zahl">2 bis 5</td><td>null</td></tr>
+      <tr><td class="zahl">6 bis 7</td><td>Laenge der Nutzdaten, niederwertiges Byte zuerst</td></tr>
+    </table>
     <p>
-      Alles Weitere. Kein offenes Projekt kennt dieses Modell: weder OpenRGB
-      noch libratbag noch piper. Die Herstellersoftware der Maus ist eine andere
-      als die der Tastatur und liess sich nicht auf dieselbe Weise auswerten.
-    </p>
-    <p>
-      Ein moeglicher Anhaltspunkt ist ein noch nicht uebernommener Beitrag zu
-      libratbag fuer die Trust GXT 164. Gleicher Hersteller, gleiche
-      64-Byte-Bauform. Dort hat ein Beleuchtungspaket diesen Aufbau:
-    </p>
-    <pre><code>[0]      Abschnitt, 0x03 fuer Beleuchtung
-[1]      0x06
-[2..3]   Kennung 0xBB 0xAA
-[4..5]   Adresse, niederwertiges Byte zuerst
-[6..7]   Laenge, niederwertiges Byte zuerst
-[8..]    Nutzdaten: Rot, Gruen, Blau, Modus, 0, Helligkeit, Tempo</code></pre>
-    <p>
-      Der Rahmen mit Adresse und Laenge ist wahrscheinlich derselbe. Die
-      Adressen sind mit Sicherheit andere, und die GXT 923 ist kabellos, hat
-      also vermutlich eine zusaetzliche Umhuellung fuer die Funkstrecke. Das
-      reicht nicht, um daraus etwas zu senden.
+      Das bei anderen Trust-Geraeten beobachtete Muster mit der Kennung
+      <code>BB AA</code> und einem Adressfeld gilt hier <strong>nicht</strong>.
     </p>
 
-    <h2>Wie die Unterstuetzung dazukommt</h2>
+    <h3>Kommandos</h3>
     <p>
-      Der Weg fuehrt ueber einen Mitschnitt der Herstellersoftware. Sie laeuft
-      nur unter Windows, aber der Mitschnitt kann auf dem Linux-Rechner
-      entstehen: eine virtuelle Maschine bekommt das Geraet durchgereicht,
-      waehrend der Wirt den USB-Verkehr aufzeichnet.
+      Eine Suche ueber das gesamte Programm findet genau sechs Kommandos, fuer
+      alle Geraeteklassen dieselben.
+    </p>
+    <table>
+      <tr><th class="zahl">Nr.</th><th class="zahl">Laenge</th><th>Bedeutung</th></tr>
+      <tr><td class="zahl">0x00</td><td class="zahl">0</td><td>Leerlauf</td></tr>
+      <tr><td class="zahl">0x01</td><td class="zahl">0x40</td><td>Profil waehlen</td></tr>
+      <tr><td class="zahl">0x02</td><td class="zahl">0x200</td><td>Profilblock, enthaelt die Beleuchtung</td></tr>
+      <tr><td class="zahl">0x04</td><td class="zahl">0x200</td><td>Makroblock</td></tr>
+      <tr><td class="zahl">0x08</td><td class="zahl">0x08</td><td>Uebernehmen</td></tr>
+      <tr><td class="zahl">0x0E</td><td class="zahl">0x08</td><td>Entsperren, Nutzdaten <code>5A 86 86 86 A5</code></td></tr>
+    </table>
+
+    <h3>Ablauf einer Aenderung</h3>
+    <pre><code>0x0E   entsperren
+0x08   mit Argument 0x66, Vorlauf
+0x0E   entsperren
+0x01   Profil waehlen
+0x02   Profilblock, acht Pakete       &lt;- hier steht die Beleuchtung
+0x04   Makroblock, acht Pakete
+0x0E   entsperren
+0x08   uebernehmen</code></pre>
+
+    <h3>Beleuchtung im Profilblock</h3>
+    <table>
+      <tr><th class="zahl">Versatz</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0x0F</td><td>Nummer des aktiven Effekts</td></tr>
+      <tr><td class="zahl">0x40 bis 0x5D</td><td>fuenf Eintraege zu je sechs Byte, einer je Effekt</td></tr>
+    </table>
+    <p>Ein Eintrag, Versatz <code>0x40 + Effektnummer * 6</code>:</p>
+    <table>
+      <tr><th class="zahl">Byte</th><th>Inhalt</th><th>Bereich</th></tr>
+      <tr><td class="zahl">+0</td><td>Farbherkunft</td><td>0 eigene, 1 DPI, 2 Verlauf</td></tr>
+      <tr><td class="zahl">+1</td><td>Helligkeit</td><td>0 bis 4</td></tr>
+      <tr><td class="zahl">+2</td><td>Tempo</td><td>0 bis 4</td></tr>
+      <tr><td class="zahl">+3 bis +5</td><td>Rot, Gruen, Blau</td><td>je 0 bis 255</td></tr>
+    </table>
+    <p>
+      Anders als bei der Tastatur sind das <strong>freie Farbwerte</strong>, keine
+      Auswahl aus einer Liste.
+    </p>
+    <table>
+      <tr><th class="zahl">Effekt</th><th>Bezeichnung des Herstellers</th></tr>
+      <tr><td class="zahl">0</td><td>Aus</td></tr>
+      <tr><td class="zahl">1</td><td>Pulse</td></tr>
+      <tr><td class="zahl">2</td><td>Static</td></tr>
+      <tr><td class="zahl">3</td><td>Breathing</td></tr>
+      <tr><td class="zahl">4</td><td>Stream Breathing</td></tr>
+    </table>
+    <p>
+      Die Auswahlliste der Software hat sechzehn Plaetze, fuer dieses Modell sind
+      aber nur diese fuenf sichtbar geschaltet. Die uebrigen Namen gehoeren zu
+      anderen Modellen. <strong>Nummern ueber 4 duerfen nicht gesendet werden.</strong>
+    </p>
+    <p>Drei Eigenheiten, alle im Maschinencode belegt:</p>
+    <ul>
+      <li>Der Eintrag fuer Effekt 0 wird vollstaendig mit Nullen beschrieben.</li>
+      <li>Bei Effekt 4 wird die Farbherkunft nachtraeglich fest auf 2 gesetzt.</li>
+      <li>
+        Eine Leistungsbremse: ist Rot oder Gruen groesser als 100, wird Blau vor
+        dem Senden auf sechs Zehntel verringert.
+      </li>
+    </ul>
+
+    <h2 id="hindernis">Warum noch nichts geschrieben wird</h2>
+    <div class="gefahr">
+      <p>
+        <strong>Es gibt keinen fluechtigen Schreibweg.</strong> Jede Aenderung,
+        auch das Ziehen an einem Regler, schreibt den vollstaendigen
+        512-Byte-Profilblock in den Dauerspeicher der Maus und schliesst mit dem
+        Uebernehmen ab. Eine getrennte Vorschau oder einen Direktmodus gibt es
+        im gesamten Programm nicht.
+      </p>
+      <p>
+        Zusammen mit dem fehlenden Lesezugriff heisst das: Wer die Beleuchtung
+        aendern will, muss den kompletten Block selbst erzeugen, einschliesslich
+        DPI-Stufen und Tastenbelegung. Ein unvollstaendiger Block loescht diese
+        Einstellungen.
+      </p>
+    </div>
+    <p>Daraus folgen zwei Regeln fuer den spaeteren Treiber:</p>
+    <ul>
+      <li>
+        <strong>Keine gerechneten Effekte auf diesem Geraet.</strong> Jedes Bild
+        waere ein Schreibvorgang in den Dauerspeicher. Bewegte Effekte laufen
+        ausschliesslich ueber die Effektmaschine der Maus, also die Nummern 1
+        bis 4.
+      </li>
+      <li>
+        <strong>Erst der vollstaendige Bauplan, dann der erste Schreibvorgang.</strong>
+        Solange die uebrigen rund 470 Byte des Blocks nicht entschluesselt sind,
+        wird nichts geschickt.
+      </li>
+    </ul>
+
+    <h2>Firmware-Kommandos</h2>
+    <p>
+      In dieser Software gibt es <strong>keine</strong>. Belegt durch drei
+      unabhaengige Pruefungen: keine Treffer fuer die einschlaegigen Begriffe in
+      den Zeichenketten, keine Firmware-Dateien in den 362 Dateien des
+      Installationspakets, und ein geschlossener Vorrat von sechs Kommandos. Zum
+      Vergleich: das Programm der Tastatur bringt Firmware-Dateien mit.
+    </p>
+    <p>
+      Die Schaltflaeche zum Zuruecksetzen wirkt nur im Arbeitsspeicher des
+      Programms und schickt kein eigenes Kommando.
+    </p>
+    <div class="warnung">
+      <p>
+        Trotzdem gilt: <strong>erlauben statt verbieten.</strong> Der Treiber
+        laesst ausschliesslich die sechs bekannten Kommandos durch und weist
+        jeden anderen Wert ab. Was unbekannte Kommandos in der Firmware
+        ausloesen, ist nicht feststellbar, und ein Zugang zum Ladeprogramm ist
+        nie auszuschliessen. Ebenso werden Argument und Laenge auf die
+        beobachteten Werte begrenzt.
+      </p>
+    </div>
+
+    <h2>Kabellos, aber ohne Besonderheit</h2>
+    <p>
+      Es gibt keine zusaetzliche Umhuellung fuer die Funkstrecke, kein Feld fuer
+      den Empfaenger und keines fuer den Ladezustand. Der Paketaufbau ist
+      derselbe wie beim kabelgebundenen Schwestermodell.
+    </p>
+    <p>
+      Die einzige Spur des Funkbetriebs ist eine doppelte Kennung: das Geraet
+      fuehrt neben <code>145F:030F</code> auch <code>2F81:2104</code>, die
+      Kennung des Auftragsfertigers. Die Software oeffnet beide und waehlt zur
+      Laufzeit. Ein eigener Treiber oeffnet schlicht die Trust-Kennung.
     </p>
 
-    <h3>Schritt 1, gefahrlos und sofort moeglich</h3>
+    <h2>Was noch fehlt</h2>
     <p>
-      Die Konfigurationsbloecke auslesen. Lesen veraendert am Geraet nichts.
-    </p>
-    <pre><code>cargo run -p urb-drivers --example trust-inspect</code></pre>
-
-    <h3>Schritt 2, Mitschnitt</h3>
-    <pre><code>sudo modprobe usbmon
-lsusb -d 145f:030f          # Bus und Geraetenummer merken
-sudo tshark -i usbmon1 -Y 'usb.device_address == 7' -w ybar.pcapng</code></pre>
-    <p>
-      In der virtuellen Maschine dann <strong>genau eine</strong> Einstellung
-      aendern, zum Beispiel die Farbe von Rot auf Gruen. Ein Mitschnitt mit
-      mehreren gleichzeitigen Aenderungen laesst sich nicht auswerten.
-    </p>
-
-    <h3>Schritt 3, vergleichen</h3>
-    <p>
-      Interface 2 hat einen echten Ausgangsendpunkt, die Befehle koennen also
-      als Interrupt-Uebertragung statt als Steuerbefehl auftauchen.
-    </p>
-    <pre><code>tshark -r ybar.pcapng \
-  -Y 'usb.transfer_type == 0x01 &amp;&amp; usb.endpoint_address.direction == 0' \
-  -T fields -e usb.capdata</code></pre>
-    <p>
-      Zwei Mitschnitte, je ein Paket herausgeschnitten, dann
-      <code>cmp -l a.bin b.bin</code>. Die abweichenden Stellen sind das
-      gesuchte Feld.
-    </p>
-
-    <h3>Schritt 4, umsetzen</h3>
-    <p>
-      Erst wenn die Belegung aus einem Mitschnitt belegt ist, wird geschrieben.
-      Der Aufbau steht bereit: ein Modul <code>protocol.rs</code> mit den reinen
-      Bytes und Tests dazu, daneben ein Treiber nach dem Muster der Tastatur.
-      Kommandos, deren Bedeutung unklar ist, werden nicht ausprobiert.
+      Der Bauplan der uebrigen rund 470 Byte des Profilblocks: DPI-Tabelle,
+      Abfragerate, Tastenbelegung, dazu die Vorgabewerte, die das Programm beim
+      Zuruecksetzen schreibt. Sie stehen alle im Serialisierer des Programms und
+      sind mit den vorhandenen Werkzeugen zu gewinnen, es ist reine Fleissarbeit.
     </p>
 
     <p class="fusszeile">
-      urblightning, Protokolldokumentation. Gehoert zu
-      <code>crates/urb-drivers/src/trust/mouse.rs</code>.
+      urblightning, Protokolldokumentation. Der Treiber unter
+      <code>crates/urb-drivers/src/trust/mouse.rs</code> erkennt das Geraet
+      bislang nur.
     </p>
   </body>
 </html>
