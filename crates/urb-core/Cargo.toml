@@ -1,0 +1,11 @@
+[package]
+name = "urb-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Geraeteunabhaengiges Domaenenmodell fuer urblightning: Farben, Geraete, Zonen, Effekte, Profile"
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }

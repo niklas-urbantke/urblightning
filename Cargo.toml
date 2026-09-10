@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/urb-core",
+    "crates/urb-config",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+repository = "https://github.com/urbantke/urblightning"
+
+[workspace.dependencies]
+urb-core = { path = "crates/urb-core" }
+urb-config = { path = "crates/urb-config" }
+urb-drivers = { path = "crates/urb-drivers" }
+urb-engine = { path = "crates/urb-engine" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+hidapi = { version = "2.6", default-features = false, features = ["linux-static-hidraw"] }
+parking_lot = "0.12"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util"] }
+directories = "5"
+
+[profile.release]
+# Kleines Binary fuer den AppImage/Bundle-Release
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

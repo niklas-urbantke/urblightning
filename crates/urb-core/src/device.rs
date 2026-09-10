@@ -1,0 +1,174 @@
+//! Beschreibung angeschlossener Geraete, ihrer Zonen und Faehigkeiten.
+//!
+//! Alles hier ist reine Beschreibung ohne Hardwarezugriff. Die Treiber in
+//! `urb-drivers` fuellen diese Strukturen, die Oberflaeche liest sie.
+
+use serde::{Deserialize, Serialize};
+
+use crate::effect::EffectKind;
+
+/// Stabile Kennung eines Geraets, z. B. `msi-mystic-light:1462:7c56:0`.
+///
+/// Die Kennung muss ueber Neustarts hinweg gleich bleiben, damit gespeicherte
+/// Profile ihre Geraete wiederfinden. Sie setzt sich deshalb aus Treibername,
+/// USB-Kennung und einem Index zusammen, nicht aus dem Geraetepfad.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct DeviceId(String);
+
+impl DeviceId {
+    pub fn new(driver: &str, vendor_id: u16, product_id: u16, index: usize) -> Self {
+        Self(format!("{driver}:{vendor_id:04x}:{product_id:04x}:{index}"))
+    }
+
+    /// Fuer Geraete, die ueber die OpenRGB-Bruecke kommen und keine eigene
+    /// USB-Kennung mitbringen.
+    pub fn from_raw(raw: impl Into<String>) -> Self {
+        Self(raw.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for DeviceId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Geraeteklasse. Steuert vor allem Symbol und Sortierung in der Oberflaeche.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeviceKind {
+    Motherboard,
+    Keyboard,
+    Mouse,
+    Memory,
+    GraphicsCard,
+    Cooler,
+    LedStrip,
+    Other,
+}
+
+/// Geometrie einer Zone. Bestimmt, welche Effekte raeumlich sinnvoll sind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ZoneKind {
+    /// Eine einzelne Farbe fuer die gesamte Zone, keine Adressierung einzelner LEDs.
+    Single,
+    /// Kette adressierbarer LEDs, z. B. ein ARGB-Streifen am JRAINBOW-Header.
+    Linear,
+    /// Raster, etwa das Tastenfeld einer Tastatur.
+    Matrix { rows: usize, columns: usize },
+}
+
+/// Ein einzeln ansteuerbarer Beleuchtungsbereich eines Geraets.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Zone {
+    /// Index innerhalb des Geraets, entspricht der Reihenfolge im Treiber.
+    pub index: usize,
+    pub name: String,
+    pub kind: ZoneKind,
+    /// Anzahl LEDs. Bei `Single` immer 1.
+    pub led_count: usize,
+    /// True bei ARGB-Headern: die Streifenlaenge kennt nur der Nutzer,
+    /// die Hardware kann sie nicht melden.
+    pub resizable: bool,
+}
+
+impl Zone {
+    pub fn single(index: usize, name: impl Into<String>) -> Self {
+        Self {
+            index,
+            name: name.into(),
+            kind: ZoneKind::Single,
+            led_count: 1,
+            resizable: false,
+        }
+    }
+
+    pub fn linear(index: usize, name: impl Into<String>, led_count: usize, resizable: bool) -> Self {
+        Self {
+            index,
+            name: name.into(),
+            kind: ZoneKind::Linear,
+            led_count,
+            resizable,
+        }
+    }
+
+    pub fn matrix(index: usize, name: impl Into<String>, rows: usize, columns: usize) -> Self {
+        Self {
+            index,
+            name: name.into(),
+            kind: ZoneKind::Matrix { rows, columns },
+            led_count: rows * columns,
+            resizable: false,
+        }
+    }
+}
+
+/// Was ein Geraet kann. Die Oberflaeche blendet danach Regler aus oder ein.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Capabilities {
+    /// Effekte, die die Firmware selbst rechnet. Laufen ohne laufende Anwendung weiter.
+    pub hardware_effects: Vec<EffectKind>,
+    /// Geraet nimmt einzelne Frames entgegen, die Effektmaschine kann darauf zeichnen.
+    pub direct_mode: bool,
+    /// Jede Zone kann eine eigene Farbe bekommen.
+    pub per_zone_color: bool,
+    /// Firmware hat einen eigenen Helligkeitsregler. Sonst wird die Helligkeit
+    /// in die Farbwerte hineingerechnet.
+    pub hardware_brightness: bool,
+    /// Firmware hat einen eigenen Geschwindigkeitsregler.
+    pub hardware_speed: bool,
+    /// Einstellungen ueberleben einen Stromausfall, weil sie im Flash landen.
+    pub persistent: bool,
+    /// Kuerzester sinnvoller Abstand zwischen zwei Frames im Direktmodus.
+    pub min_frame_interval_ms: u32,
+}
+
+impl Default for Capabilities {
+    fn default() -> Self {
+        Self {
+            hardware_effects: vec![EffectKind::Static],
+            direct_mode: false,
+            per_zone_color: true,
+            hardware_brightness: false,
+            hardware_speed: false,
+            persistent: false,
+            min_frame_interval_ms: 33,
+        }
+    }
+}
+
+/// Vollstaendige Beschreibung eines erkannten Geraets.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeviceInfo {
+    pub id: DeviceId,
+    /// Anzeigename, z. B. "MSI MPG B550 Gaming Plus".
+    pub name: String,
+    pub vendor: String,
+    pub kind: DeviceKind,
+    /// Name des Treibers, der das Geraet bedient. Fuer Fehlersuche und Anzeige.
+    pub driver: String,
+    /// Woher das Geraet kommt, z. B. `hidraw` oder `openrgb`.
+    pub transport: String,
+    pub zones: Vec<Zone>,
+    pub capabilities: Capabilities,
+}
+
+impl DeviceInfo {
+    pub fn zone(&self, index: usize) -> Option<&Zone> {
+        self.zones.iter().find(|zone| zone.index == index)
+    }
+
+    pub fn total_led_count(&self) -> usize {
+        self.zones.iter().map(|zone| zone.led_count).sum()
+    }
+
+    pub fn supports_hardware(&self, effect: EffectKind) -> bool {
+        self.capabilities.hardware_effects.contains(&effect)
+    }
+}

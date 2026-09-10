@@ -1,0 +1,89 @@
+//! Anwendungseinstellungen, die kein Profil sind.
+
+use serde::{Deserialize, Serialize};
+
+/// Zugang zu einem laufenden OpenRGB-Server.
+///
+/// Die Bruecke ist optional. Sie holt Geraete ins Boot, fuer die urblightning
+/// keinen eigenen Treiber mitbringt, etwa RGB-Speicherriegel ueber SMBus.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OpenRgbBridgeSettings {
+    pub enabled: bool,
+    pub host: String,
+    pub port: u16,
+}
+
+impl Default for OpenRgbBridgeSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            host: "127.0.0.1".to_string(),
+            port: 6742,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppSettings {
+    /// Profil, das beim Start angewendet wird.
+    pub active_profile: Option<String>,
+    /// Beim Start das aktive Profil sofort auf die Hardware schreiben.
+    pub apply_on_start: bool,
+    /// Fenster schliessen legt die Anwendung nur ins Systemabschnitt der Leiste.
+    pub minimize_to_tray: bool,
+    /// Beim Beenden alle Geraete ausschalten, statt den letzten Zustand stehen zu lassen.
+    pub blackout_on_exit: bool,
+    /// Bildrate der Effektmaschine im Softwaremodus.
+    pub frame_rate: u32,
+    pub openrgb_bridge: OpenRgbBridgeSettings,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            active_profile: None,
+            apply_on_start: true,
+            minimize_to_tray: true,
+            blackout_on_exit: false,
+            frame_rate: 30,
+            openrgb_bridge: OpenRgbBridgeSettings::default(),
+        }
+    }
+}
+
+impl AppSettings {
+    /// Begrenzt die Bildrate auf einen Bereich, der die USB-Anbindung nicht ueberfaehrt.
+    ///
+    /// Ueber 60 Bilder je Sekunde bringt bei HID-Geraeten nichts mehr, weil die
+    /// Firmware die Pakete ohnehin nicht schneller verarbeitet, erzeugt aber
+    /// spuerbare Systemlast.
+    pub fn normalized(mut self) -> Self {
+        self.frame_rate = self.frame_rate.clamp(1, 60);
+        self
+    }
+
+    pub fn frame_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_micros(1_000_000 / self.frame_rate.clamp(1, 60) as u64)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_rate_is_capped() {
+        let settings = AppSettings { frame_rate: 500, ..Default::default() }.normalized();
+        assert_eq!(settings.frame_rate, 60);
+
+        let settings = AppSettings { frame_rate: 0, ..Default::default() }.normalized();
+        assert_eq!(settings.frame_rate, 1);
+    }
+
+    #[test]
+    fn thirty_frames_are_about_thirtythree_milliseconds() {
+        let settings = AppSettings { frame_rate: 30, ..Default::default() };
+        assert_eq!(settings.frame_interval().as_millis(), 33);
+    }
+}
