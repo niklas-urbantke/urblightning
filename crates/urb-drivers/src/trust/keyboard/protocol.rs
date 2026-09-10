@@ -184,33 +184,12 @@ impl Packet {
         Self { bytes }
     }
 
-    /// Uebernimmt einen vom Geraet gelesenen Block.
-    ///
-    /// Manche HID-Umsetzungen liefern die Report-Kennung mit, andere nicht.
-    /// Fehlt sie, ist der gesamte Block um ein Byte verschoben, und alle
-    /// Feldpositionen waeren falsch. Deshalb wird das erste Byte geprueft und
-    /// der Block bei Bedarf zurechtgerueckt.
-    pub fn from_response(response: &[u8]) -> Self {
-        let mut bytes = [0_u8; PACKET_LEN];
-        bytes[0] = REPORT_ID;
-
-        if response.first() == Some(&REPORT_ID) {
-            let length = response.len().min(PACKET_LEN);
-            bytes[..length].copy_from_slice(&response[..length]);
-        } else {
-            let length = response.len().min(PACKET_LEN - 1);
-            bytes[1..=length].copy_from_slice(&response[..length]);
-        }
-
-        Self { bytes }
-    }
-
     pub fn as_bytes(&self) -> &[u8; PACKET_LEN] {
         &self.bytes
     }
 
-    /// Setzt Kommando und Argument eines gelesenen Blocks um, damit er
-    /// zurueckgeschrieben werden kann.
+    /// Setzt Kommando und Argument um, damit derselbe Block anders verschickt
+    /// werden kann.
     pub fn retarget(&mut self, command: Command, argument: u8) {
         assert_command_is_safe(command as u8);
         self.bytes[0] = REPORT_ID;
@@ -283,6 +262,39 @@ fn encode_brightness(brightness: f32) -> u8 {
 fn encode_speed(speed: f32) -> u8 {
     let span = (SPEED_MAX - SPEED_MIN) as f32;
     SPEED_MIN + (speed.clamp(0.0, 1.0) * span).round() as u8
+}
+
+/// Die Bestaetigung, die das Geraet auf ein Kommando schickt.
+///
+/// Sie kommt ueber den Interrupt-Endpunkt und ist neun Byte lang. Mehr gibt das
+/// Geraet niemals heraus: es beantwortet keinen einzigen Lesebefehl. Die
+/// Bestaetigung ist damit die einzige Rueckmeldung ueberhaupt und wird zum
+/// Erkennen verwendet, weil ein Geraet, das ein Kommando quittiert, mit
+/// Sicherheit die erwartete Firmware traegt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ack {
+    pub command: u8,
+    pub argument: u8,
+}
+
+/// Report-Kennung, unter der die Bestaetigung eintrifft.
+pub const ACK_REPORT_ID: u8 = 0x04;
+/// Laenge der Bestaetigung einschliesslich Kennung.
+pub const ACK_LEN: usize = 9;
+
+/// Liest eine Bestaetigung, falls die Meldung eine ist.
+///
+/// Auf demselben Geraeteknoten treffen auch gewoehnliche Tastenanschlaege ein.
+/// Die werden hier verworfen, erkennbar an ihrer Report-Kennung.
+pub fn parse_ack(report: &[u8]) -> Option<Ack> {
+    if report.len() < 4 || report[0] != ACK_REPORT_ID || report[1] != REPORT_ID {
+        return None;
+    }
+
+    Some(Ack {
+        command: report[2],
+        argument: report[3],
+    })
 }
 
 /// Baut das Paket, das die aktuellen Einstellungen dauerhaft ablegt.
@@ -425,32 +437,26 @@ mod tests {
     }
 
     #[test]
-    fn response_without_report_id_is_shifted_into_place() {
-        // Antwort ohne Kennung: das erste Byte ist bereits das Kommando
-        let mut response = vec![0_u8; PACKET_LEN - 1];
-        response[0] = 0x82;
-        // Wuerde im ausgerichteten Puffer auf der Effektstelle landen
-        response[config::EFFECT - 1] = 9;
-
-        let packet = Packet::from_response(&response);
-        assert_eq!(packet.as_bytes()[0], REPORT_ID);
-        assert_eq!(packet.as_bytes()[config::EFFECT], 9);
+    fn acknowledgement_reports_command_and_argument() {
+        // So sieht die Bestaetigung des Geraets tatsaechlich aus
+        let report = [0x04, 0x07, 0x82, 0x01, 0x00, 0x00, 0x01, 0xF0, 0x00];
+        assert_eq!(parse_ack(&report), Some(Ack { command: 0x82, argument: 0x01 }));
     }
 
     #[test]
-    fn response_with_report_id_is_taken_as_is() {
-        let mut response = vec![0_u8; PACKET_LEN];
-        response[0] = REPORT_ID;
-        response[config::EFFECT] = 3;
-
-        assert_eq!(Packet::from_response(&response).as_bytes()[config::EFFECT], 3);
+    fn key_presses_are_not_mistaken_for_acknowledgements() {
+        // Gewoehnliche Tastenanschlaege kommen ueber denselben Knoten herein
+        assert_eq!(parse_ack(&[0x01, 0x00, 0x04, 0x05, 0x00]), None);
+        assert_eq!(parse_ack(&[0x02, 0xE2, 0x00]), None);
+        // Richtige Kennung, aber nicht unser Report
+        assert_eq!(parse_ack(&[0x04, 0x09, 0x82, 0x01]), None);
     }
 
     #[test]
-    fn short_responses_do_not_overflow() {
-        let packet = Packet::from_response(&[REPORT_ID, 0x82, 0x01]);
-        assert_eq!(packet.as_bytes()[1], 0x82);
-        assert_eq!(packet.as_bytes()[PACKET_LEN - 1], 0);
+    fn truncated_reports_do_not_panic() {
+        assert_eq!(parse_ack(&[]), None);
+        assert_eq!(parse_ack(&[0x04]), None);
+        assert_eq!(parse_ack(&[0x04, 0x07, 0x82]), None);
     }
 
     #[test]

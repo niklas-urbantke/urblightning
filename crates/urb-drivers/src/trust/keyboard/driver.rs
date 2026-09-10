@@ -1,4 +1,25 @@
 //! Treiber fuer die Tastatur Trust GXT 871 ZORA.
+//!
+//! # Die Tastatur laesst sich nicht auslesen
+//!
+//! Das Geraet beantwortet keinen einzigen Lesebefehl. Jeder Versuch, einen
+//! Feature-Report zu lesen, wird mit einem Abbruch quittiert, unabhaengig von
+//! Report-Kennung und Laenge. Die Firmware setzt nur den Schreibweg um.
+//!
+//! Daraus folgen zwei Dinge:
+//!
+//! 1. Der Zustand wird hier im Prozess gefuehrt, nicht im Geraet abgefragt.
+//!    urblightning haelt eine Schattenkopie des Konfigurationsblocks und
+//!    schreibt sie vollstaendig, wenn sich etwas aendert.
+//! 2. Ein Lesen-Aendern-Schreiben ist unmoeglich. Der Block enthaelt neben der
+//!    Beleuchtung auch die Sperre der Windows-Taste. Sie wird beim Schreiben
+//!    zwangslaeufig auf den hier gefuehrten Wert gesetzt.
+//!
+//! Erkannt wird das Geraet trotzdem zuverlaessig: es quittiert jedes Kommando
+//! mit einer neun Byte langen Bestaetigung auf dem Interrupt-Endpunkt. Wer
+//! quittiert, traegt die erwartete Firmware.
+
+use std::time::Duration;
 
 use urb_core::{
     Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, EffectKind, EffectSettings, Error,
@@ -8,7 +29,8 @@ use urb_core::{
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
 use crate::transport::hid::{HidTransport, InterfaceFilter};
 use crate::trust::keyboard::protocol::{
-    firmware_effect, save_profile_packet, Command, Packet, LED_SLOTS, PACKET_LEN, PALETTE, REPORT_ID,
+    firmware_effect, parse_ack, save_profile_packet, Command, Packet, ACK_LEN, LED_SLOTS,
+    PACKET_LEN, PALETTE,
 };
 
 pub const DRIVER_NAME: &str = "trust-zora";
@@ -26,17 +48,27 @@ const SUPPORTED_PRODUCTS: &[(u16, &str)] = &[
 
 /// Das Interface mit den herstellereigenen Sammlungen.
 ///
-/// Nicht ueber die HID Usage Page auffindbar: hidapi meldet unter Linux die
-/// Usage Page der ersten Sammlung eines Interface, und das ist hier die
-/// gewoehnliche Tastatursammlung. Die Steuersammlung liegt dahinter.
+/// Die Auswahl muss ueber die Interfacenummer laufen. Ein Oeffnen allein ueber
+/// die USB-Kennung landet auf Interface 0, das nur die gewoehnliche Tastatur
+/// traegt und jeden Schreibversuch abweist.
 const CONTROL_INTERFACE: i32 = 1;
 
-/// Argument, das die Herstellersoftware an allen Konfigurationspaketen
-/// mitschickt. Es waehlt das Profil im Geraet.
+/// Argument, das die Herstellersoftware an Konfigurationspaketen mitschickt.
 const ACTIVE_PROFILE: u8 = 0x01;
 
-/// Bildabstand, mit dem die Herstellersoftware ihre Effekte schickt.
-const MIN_FRAME_INTERVAL_MS: u32 = 40;
+/// Wartezeit auf die Bestaetigung des Geraets.
+///
+/// Gemessen kommt sie nach dreissig bis neunzig Millisekunden. Der Wert liegt
+/// darueber, damit die Erkennung nicht an einer langsamen Antwort scheitert.
+const ACK_TIMEOUT_MS: i32 = 250;
+
+/// Kuerzester Abstand zwischen zwei Bildern.
+///
+/// Nicht frei gewaehlt, sondern gemessen: ein vollstaendiges Paket ueber den
+/// Steuerendpunkt dauert rund 67 Millisekunden, weil das Geraet mit voller
+/// Geschwindigkeit und acht Byte je Paket arbeitet. Schneller geht es nicht,
+/// und ein kuerzerer Takt wuerde nur einen Rueckstau erzeugen.
+const MIN_FRAME_INTERVAL_MS: u32 = 70;
 
 pub struct TrustKeyboardFactory;
 
@@ -70,35 +102,42 @@ impl DriverFactory for TrustKeyboardFactory {
 pub struct ZoraKeyboard {
     transport: HidTransport,
     info: DeviceInfo,
-    /// Der zuletzt geschriebene Firmware-Zustand.
+    /// Der Zustand, den die Tastatur nach Kenntnis von urblightning hat.
     ///
-    /// Wird beim Verlassen des Direktmodus wieder aufgespielt. Ohne ihn bliebe
-    /// das zuletzt gesendete Bild stehen, sobald urblightning aufhoert zu senden.
-    last_firmware_config: Option<Packet>,
+    /// Sie kann nicht danach gefragt werden, deshalb ist diese Kopie die
+    /// einzige Wahrheit. Sie wird vollstaendig geschrieben, sobald sich etwas
+    /// aendert.
+    config: Packet,
     direct_mode: bool,
 }
 
 impl ZoraKeyboard {
     fn open(transport: HidTransport, product_id: u16, model: &str, index: usize) -> Result<Self> {
-        // Das Lesen des Konfigurationsblocks bestaetigt, dass hinter diesem
-        // Interface tatsaechlich die erwartete Firmware sitzt
-        let config = read_config(&transport)?;
-        tracing::debug!("{model} erkannt, Windows-Taste gesperrt: {}", config.win_lock());
+        confirm_firmware(&transport, model)?;
+
+        // Ausgangszustand: ruhiges Standlicht in Weiss. Etwas anderes laesst
+        // sich nicht ermitteln, weil das Geraet seinen Zustand nicht herausgibt.
+        let mut config = Packet::new(Command::WriteConfig, ACTIVE_PROFILE);
+        config.set_firmware_effect(
+            firmware_effect(EffectKind::Static).expect("Standlicht ist immer abbildbar"),
+            urb_core::Rgb::WHITE,
+            1.0,
+            0.5,
+            false,
+        );
 
         Ok(Self {
             transport,
             info: build_device_info(product_id, model, index),
-            last_firmware_config: Some(config),
+            config,
             direct_mode: false,
         })
     }
 
-    /// Schreibt einen Konfigurationsblock zurueck an das Geraet.
-    fn write_config(&mut self, mut packet: Packet) -> Result<()> {
-        packet.retarget(Command::WriteConfig, ACTIVE_PROFILE);
-        self.transport.send_feature_report(packet.as_bytes())?;
-        self.last_firmware_config = Some(packet);
-        Ok(())
+    /// Schreibt die Schattenkopie an das Geraet.
+    fn write_config(&mut self) -> Result<()> {
+        self.config.retarget(Command::WriteConfig, ACTIVE_PROFILE);
+        self.transport.send_feature_report(self.config.as_bytes())
     }
 }
 
@@ -119,21 +158,23 @@ impl RgbDevice for ZoraKeyboard {
             Error::unsupported(&self.info.id, format!("Effekt {} nur in Software", effect.kind.label()))
         })?;
 
-        // Der aktuelle Block wird gelesen und nur in den Feldern veraendert, die
-        // die Beleuchtung betreffen. Alles andere, etwa die Tastenbelegung und
-        // die Sperre der Windows-Taste, bleibt so, wie der Nutzer es haben will.
-        let mut config = read_config(&self.transport)?;
-
         // Aus kennt die Firmware nicht, wohl aber die Helligkeitsstufe null
         let brightness = if effect.kind == EffectKind::Off { 0.0 } else { effect.brightness };
         // Regenbogen und Farbwechsel erzeugen ihre Farben selbst
         let multicolor = matches!(effect.kind, EffectKind::Rainbow | EffectKind::ColorCycle);
 
-        config.set_firmware_effect(firmware, effect.color(0), brightness, effect.speed, multicolor);
-        config.set_direction(effect.direction == urb_core::Direction::Backward);
+        self.config.set_firmware_effect(
+            firmware,
+            effect.color(0),
+            brightness,
+            effect.speed,
+            multicolor,
+        );
+        self.config
+            .set_direction(effect.direction == urb_core::Direction::Backward);
 
         self.direct_mode = false;
-        self.write_config(config)
+        self.write_config()
     }
 
     fn set_direct_mode(&mut self, enabled: bool) -> Result<()> {
@@ -143,14 +184,14 @@ impl RgbDevice for ZoraKeyboard {
 
         // Der Direktmodus braucht kein eigenes Kommando: gesendete Bilder
         // ueberdecken den laufenden Firmware-Effekt, solange sie kommen.
-        if !enabled {
-            if let Some(config) = self.last_firmware_config.clone() {
-                self.write_config(config)?;
-            }
-        }
-
+        // Beim Verlassen muss der Firmware-Effekt neu geschrieben werden,
+        // sonst bliebe das zuletzt gesendete Bild stehen.
         self.direct_mode = enabled;
-        Ok(())
+        if enabled {
+            Ok(())
+        } else {
+            self.write_config()
+        }
     }
 
     fn write_frame(&mut self, frame: &DeviceFrame) -> Result<()> {
@@ -183,21 +224,40 @@ impl RgbDevice for ZoraKeyboard {
     }
 }
 
-/// Fordert den Konfigurationsblock an und liest ihn aus.
-fn read_config(transport: &HidTransport) -> Result<Packet> {
+/// Stellt fest, ob hinter diesem Knoten die erwartete Firmware sitzt.
+///
+/// Gelesen werden kann nichts, also wird ein harmloses Kommando geschickt und
+/// auf die Bestaetigung gewartet. Verwendet wird die Abfrage des
+/// Konfigurationsblocks: sie veraendert am Geraet nichts, obwohl die Antwort
+/// darauf niemals eintrifft.
+fn confirm_firmware(transport: &HidTransport, model: &str) -> Result<()> {
+    // Aeltere Meldungen wegraeumen, damit nicht ein liegengebliebener
+    // Tastenanschlag als Bestaetigung durchgeht
+    let mut scratch = [0_u8; ACK_LEN];
+    while transport.read_timeout(&mut scratch, 0).unwrap_or(0) > 0 {}
+
     let request = Packet::new(Command::ReadConfig, ACTIVE_PROFILE);
     transport.send_feature_report(request.as_bytes())?;
 
-    let mut buffer = vec![0_u8; PACKET_LEN];
-    buffer[0] = REPORT_ID;
-    let read = transport.get_feature_report(&mut buffer)?;
+    // Zwischen den Bestaetigungen koennen Tastenanschlaege liegen, deshalb wird
+    // mehrfach gelesen statt nur einmal
+    let deadline = std::time::Instant::now() + Duration::from_millis(ACK_TIMEOUT_MS as u64);
+    while std::time::Instant::now() < deadline {
+        let mut report = [0_u8; ACK_LEN];
+        let read = transport.read_timeout(&mut report, ACK_TIMEOUT_MS)?;
+        if read == 0 {
+            break;
+        }
 
-    if read == 0 {
-        return Err(Error::transport("Die Tastatur hat keinen Konfigurationsblock geliefert"));
+        if let Some(ack) = parse_ack(&report[..read]) {
+            tracing::debug!("{model} bestaetigt Kommando 0x{:02x}", ack.command);
+            return Ok(());
+        }
     }
 
-    buffer.truncate(read);
-    Ok(Packet::from_response(&buffer))
+    Err(Error::transport(format!(
+        "{model}: keine Bestaetigung erhalten, vermutlich eine andere Firmware"
+    )))
 }
 
 fn build_device_info(product_id: u16, model: &str, index: usize) -> DeviceInfo {
@@ -234,9 +294,11 @@ fn build_device_info(product_id: u16, model: &str, index: usize) -> DeviceInfo {
         },
         note: Some(
             concat!(
-                "Firmware-Effekte kennen nur sieben feste Farben. Eine frei gewaehlte Farbe ",
-                "wird auf die naechstliegende gerundet. Freie Farben gibt es im Direktmodus, ",
-                "der aber eine laufende Anwendung braucht."
+                "Firmware-Effekte kennen nur sieben feste Farben, eine freie Wahl wird gerundet. ",
+                "Freie Farben gibt es im Direktmodus, der aber eine laufende Anwendung braucht ",
+                "und wegen der Geschwindigkeit des Anschlusses auf etwa fuenfzehn Bilder je ",
+                "Sekunde begrenzt ist. Die Tastatur gibt ihren Zustand nicht heraus, deshalb ",
+                "setzt ein Schreibvorgang die Sperre der Windows-Taste zurueck."
             )
             .to_string(),
         ),

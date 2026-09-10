@@ -81,20 +81,34 @@ pub struct HidTransport {
 }
 
 impl HidTransport {
-    /// Oeffnet alle Interfaces, die auf das Muster passen.
+    /// Oeffnet alle Geraeteknoten, die auf das Muster passen.
     ///
-    /// Mehrere Treffer sind normal, wenn dasselbe Modell mehrfach steckt. Die
-    /// Reihenfolge entspricht der Aufzaehlung durch hidapi und ist damit ueber
-    /// Neustarts hinweg stabil genug fuer die Geraetekennung.
+    /// Ein Interface kann mehrere HID-Sammlungen tragen, und hidapi meldet jede
+    /// davon als eigenen Eintrag, obwohl alle auf denselben Geraeteknoten
+    /// zeigen. Die Tastatur bringt es so auf sechs Eintraege fuer ein Interface.
+    /// Ohne Aussortieren wuerde derselbe Knoten mehrfach geoeffnet und das
+    /// Geraet mehrfach in der Liste erscheinen.
+    ///
+    /// Mehrere Treffer bleiben moeglich, wenn dasselbe Modell mehrfach steckt.
+    /// Die Reihenfolge entspricht der Aufzaehlung durch hidapi und ist damit
+    /// ueber Neustarts hinweg stabil genug fuer die Geraetekennung.
     pub fn open_all(api: &HidApi, filter: &InterfaceFilter) -> Vec<Result<Self>> {
+        let mut seen_paths = std::collections::HashSet::new();
+
         api.device_list()
             .filter(|candidate| filter.matches(candidate))
-            .map(|candidate| {
+            .filter_map(|candidate| {
                 let path = candidate.path().to_string_lossy().into_owned();
-                candidate
-                    .open_device(api)
-                    .map(|device| Self { device, path: path.clone() })
-                    .map_err(|err| translate_open_error(err, &path))
+                if !seen_paths.insert(path.clone()) {
+                    return None;
+                }
+
+                Some(
+                    candidate
+                        .open_device(api)
+                        .map(|device| Self { device, path: path.clone() })
+                        .map_err(|err| translate_open_error(err, &path)),
+                )
             })
             .collect()
     }

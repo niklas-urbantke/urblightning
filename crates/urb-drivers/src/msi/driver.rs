@@ -82,15 +82,22 @@ impl MysticLightDevice {
         // Die Paketlaenge ist das eigentliche Erkennungsmerkmal der Protokollvariante
         let current = read_config(&transport)?;
 
-        if let Some(version) = read_firmware_version(&transport) {
-            if version < MINIMUM_FIRMWARE {
+        // Die Versionsabfrage laeuft ueber den Interrupt-Endpunkt und antwortet
+        // nicht auf jedem Board. Eine Null bedeutet deshalb nicht Version null,
+        // sondern dass keine brauchbare Antwort kam. Abgelehnt wird nur bei
+        // einer gelesenen, zu niedrigen Version. Die eigentliche Absicherung
+        // ist ohnehin die Paketlaenge: sie hat die Protokollvariante oben
+        // bereits bestaetigt.
+        match read_firmware_version(&transport) {
+            Some(version) if version >= MINIMUM_FIRMWARE => {
+                tracing::debug!("{model}: Firmware-Version {version}");
+            }
+            Some(version) if version > 0 => {
                 return Err(Error::transport(format!(
                     "{model}: Firmware-Version {version} ist zu alt, benoetigt wird mindestens {MINIMUM_FIRMWARE}"
                 )));
             }
-        } else {
-            // Kein Grund abzubrechen: die Paketlaenge hat die Variante bereits bestaetigt
-            tracing::debug!("{model}: Firmware-Version nicht auslesbar, wird uebergangen");
+            _ => tracing::debug!("{model}: Firmware-Version nicht auslesbar, wird uebergangen"),
         }
 
         let info = build_device_info(product_id, model, index, &current);

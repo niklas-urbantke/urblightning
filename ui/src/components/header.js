@@ -1,0 +1,148 @@
+/**
+ * Die Kopfzeile: Profilauswahl, Speichern, Sammelschalter, Notaus, Theme.
+ */
+
+import { actions, isSynced } from "../state/store.js";
+import { element, replaceChildren } from "../util/dom.js";
+import { icon } from "../util/icon.js";
+
+export function createHeader() {
+  const root = element("header", { className: "app-header glass" });
+
+  function render(state) {
+    const active = state.settings?.active_profile ?? "";
+
+    replaceChildren(
+      root,
+      createBrand(),
+      createProfileGroup(state, active),
+      createActionGroup(state),
+    );
+  }
+
+  return { root, render };
+}
+
+function createBrand() {
+  return element("div", {
+    className: "app-header__brand",
+    children: [
+      element("span", {
+        className: "icon-tile icon-tile--azure icon-tile--sm",
+        children: [icon("zap")],
+      }),
+      element("h1", { className: "app-header__title", text: "urblightning" }),
+    ],
+  });
+}
+
+function createProfileGroup(state, active) {
+  const selector = element("select", {
+    className: "select app-header__select",
+    attrs: { "aria-label": "Profil" },
+    on: {
+      change: (event) => {
+        if (event.target.value) {
+          actions.loadProfile(event.target.value);
+        }
+      },
+    },
+    children: [
+      element("option", { text: "Profil waehlen", attrs: { value: "" } }),
+      ...state.profileNames.map((name) =>
+        element("option", {
+          text: name,
+          attrs: { value: name, selected: name === active },
+        }),
+      ),
+    ],
+  });
+
+  const save = element("button", {
+    className: "btn btn--secondary",
+    attrs: { type: "button" },
+    on: { click: () => promptAndSave(active) },
+    children: [icon("save", { size: "sm" }), element("span", { text: "Speichern" })],
+  });
+
+  const remove = element("button", {
+    className: "btn btn--ghost btn--icon",
+    attrs: {
+      type: "button",
+      disabled: !active || null,
+      title: active ? `Profil ${active} loeschen` : "Kein Profil gewaehlt",
+      "aria-label": "Profil loeschen",
+    },
+    on: {
+      click: () => {
+        if (active && window.confirm(`Profil ${active} wirklich loeschen?`)) {
+          actions.deleteProfile(active);
+        }
+      },
+    },
+    children: [icon("trash", { size: "sm" })],
+  });
+
+  return element("div", {
+    className: "app-header__group",
+    children: [selector, save, remove],
+  });
+}
+
+function createActionGroup(state) {
+  return element("div", {
+    className: "app-header__group app-header__group--end",
+    children: [createSyncSwitch(state), createBlackoutButton(), createThemeToggle()],
+  });
+}
+
+function createSyncSwitch(state) {
+  const anyControllable = state.devices.some((device) => device.capabilities.controllable);
+
+  const input = element("input", {
+    attrs: {
+      type: "checkbox",
+      checked: isSynced() || null,
+      disabled: !anyControllable || null,
+    },
+    on: { change: (event) => actions.setSynced(event.target.checked) },
+  });
+
+  return element("label", {
+    className: "switch",
+    children: [
+      input,
+      element("span", { className: "switch__track" }),
+      element("span", { text: "Alle gemeinsam" }),
+    ],
+  });
+}
+
+function createBlackoutButton() {
+  return element("button", {
+    className: "btn btn--danger",
+    attrs: { type: "button", title: "Beleuchtung aller Geraete ausschalten" },
+    on: { click: () => actions.blackout() },
+    children: [icon("power", { size: "sm" }), element("span", { text: "Alles aus" })],
+  });
+}
+
+/**
+ * Der Umschalter fuer Hell und Dunkel.
+ *
+ * Beschriftung und Symbol setzt das Theme-Skript selbst, sobald es das
+ * Kennzeichen findet. Hier steht deshalb nur die leere Schaltflaeche.
+ */
+function createThemeToggle() {
+  return element("button", {
+    className: "btn btn--glass",
+    attrs: { type: "button", "data-theme-toggle": "" },
+  });
+}
+
+function promptAndSave(suggestion) {
+  const name = window.prompt("Name des Profils", suggestion || "Neues Profil");
+  if (name && name.trim()) {
+    actions.saveProfile(name.trim());
+  }
+}

@@ -1,16 +1,18 @@
 /*
  * Sammelstelle aller Stildateien.
  *
- * Die Reihenfolge ist bedeutsam: erst die Werte, dann die Grundlagen, dann der
- * Aufbau, zuletzt die einzelnen Bereiche. So ueberschreibt Spezielleres immer
- * Allgemeineres, ohne dass es dafuer Gewichtungstricks braucht.
+ * Zuerst der Baukasten urbDesign, unveraendert uebernommen, danach die
+ * anwendungseigenen Stile. Die Rangfolge der Ebenen steht im Kopf von
+ * index.html und wird hier nur noch befuellt.
+ *
+ * Die eiserne Regel des Baukastens gilt auch fuer die Dateien darunter:
+ * keine Rohfarben, keine Primitive mit dem Praefix urb, kein background in
+ * der Kurzform. Nachpruefbar mit tools/pruefen-oberflaeche.py.
  */
 
-@import "./tokens.css";
-@import "./base.css";
-@import "./layout.css";
-@import "./profile-bar.css";
-@import "./notice.css";
-@import "./device-list.css";
+@import "./urbdesign/tokens.css";
+@import "./urbdesign/components.css";
+
+@import "./app-shell.css";
+@import "./devices.css";
 @import "./editor.css";
-@import "./controls.css";

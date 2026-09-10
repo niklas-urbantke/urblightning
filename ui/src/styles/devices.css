@@ -1,0 +1,90 @@
+/* Die Geraeteliste in der Seitenspalte. */
+
+@layer app {
+  .device {
+    margin-bottom: var(--space-3);
+  }
+
+  /*
+   * Erkannt, aber nicht ansteuerbar. Deutlich abgesetzt, damit der
+   * Unterschied auf einen Blick erkennbar ist und nicht erst beim Anklicken
+   * einer Zone auffaellt, die es gar nicht gibt.
+   */
+  .device--inactive {
+    border-style: dashed;
+    opacity: 0.85;
+  }
+
+  .device__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .device__naming {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .device__name {
+    overflow: hidden;
+    font-weight: var(--font-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .device__vendor {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .device__zones {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Eine einzelne Zone als Schaltflaeche */
+  .zone {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-thin) solid transparent;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease);
+  }
+
+  .zone:hover {
+    background-color: var(--color-surface-2);
+  }
+
+  .zone.is-selected {
+    border-color: var(--color-accent-line);
+    background-color: var(--color-accent-soft);
+  }
+
+  .zone__name {
+    font-weight: var(--font-medium);
+  }
+
+  .zone__meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+}

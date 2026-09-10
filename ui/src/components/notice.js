@@ -1,5 +1,5 @@
 /**
- * Die Hinweiszeile am oberen Rand.
+ * Die Hinweiszeile unter der Kopfzeile.
  *
  * Zeigt Fehler und Bestaetigungen. Bewusst als fester Bereich und nicht als
  * einblendende Meldung: eine Meldung, die von selbst verschwindet, ist genau
@@ -8,25 +8,35 @@
 
 import { actions } from "../state/store.js";
 import { element, replaceChildren } from "../util/dom.js";
+import { icon } from "../util/icon.js";
+
+/** Klasse und Symbol je Tonlage. */
+const TONES = {
+  info: { variant: "alert--info", symbol: "info" },
+  success: { variant: "alert--success", symbol: "check-circle" },
+  error: { variant: "alert--danger", symbol: "alert-triangle" },
+};
 
 export function createNotice() {
-  const root = element("div", { className: "notice", attrs: { hidden: true } });
+  const root = element("div", { attrs: { hidden: true } });
 
   function render(state) {
-    const notice = state.notice;
-    if (!notice) {
+    if (!state.notice) {
       root.setAttribute("hidden", "");
+      replaceChildren(root);
       return;
     }
 
+    const tone = TONES[state.notice.tone] ?? TONES.info;
     root.removeAttribute("hidden");
-    root.dataset.tone = notice.tone;
+    root.className = `alert ${tone.variant}`;
 
     replaceChildren(
       root,
-      element("span", { className: "notice__text", text: notice.text }),
+      element("span", { className: "alert__icon", children: [icon(tone.symbol)] }),
+      element("div", { children: [element("p", { text: state.notice.text })] }),
       element("button", {
-        className: "notice__dismiss",
+        className: "btn btn--ghost btn--sm",
         text: "Schliessen",
         attrs: { type: "button" },
         on: { click: () => actions.dismissNotice() },

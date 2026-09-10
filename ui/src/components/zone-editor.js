@@ -9,6 +9,7 @@
 import { actions, currentEffect, effectMeta, isSynced } from "../state/store.js";
 import { element, replaceChildren } from "../util/dom.js";
 import { withColorAt } from "../util/color.js";
+import { icon } from "../util/icon.js";
 import {
   createColorField,
   createDirectionToggle,
@@ -21,12 +22,17 @@ import { createEffectPicker } from "./effect-picker.js";
 /** Beschriftung der Farbfelder je Position in der Palette. */
 const COLOR_LABELS = ["Farbe", "Zweite Farbe"];
 
+/** Effekte, bei denen sich etwas bewegt und das Tempo eine Rolle spielt. */
+const ANIMATED = ["breathing", "color_cycle", "rainbow", "wave", "flash", "twinkle"];
+/** Effekte, die einzelne LEDs unterschiedlich faerben und deshalb eine Richtung haben. */
+const SPATIAL = ["rainbow", "wave", "twinkle"];
+
 export function createZoneEditor() {
-  const root = element("main", { className: "editor" });
+  const root = element("main", { className: "workspace__main" });
 
   function render(state) {
     if (state.loading) {
-      replaceChildren(root, placeholder("Einen Moment"));
+      replaceChildren(root, placeholder("search", "Einen Moment", "Geraete werden gesucht."));
       return;
     }
 
@@ -34,15 +40,27 @@ export function createZoneEditor() {
     const effect = currentEffect();
 
     if (!synced && !state.selection) {
-      replaceChildren(root, placeholder("Links eine Zone waehlen oder oben alle Geraete gemeinsam schalten."));
+      replaceChildren(
+        root,
+        placeholder(
+          "sliders",
+          "Nichts ausgewaehlt",
+          "Links eine Zone waehlen oder oben alle Geraete gemeinsam schalten.",
+        ),
+      );
       return;
     }
     if (!effect) {
-      replaceChildren(root, placeholder("Fuer diese Zone ist noch nichts eingestellt."));
+      replaceChildren(
+        root,
+        placeholder("sliders", "Nichts eingestellt", "Fuer diese Zone ist noch nichts hinterlegt."),
+      );
       return;
     }
 
-    const device = synced ? null : state.devices.find((entry) => entry.id === state.selection.device);
+    const device = synced
+      ? null
+      : state.devices.find((entry) => entry.id === state.selection.device);
     const zone = device?.zones.find((entry) => entry.index === state.selection.zoneIndex);
 
     replaceChildren(
@@ -65,10 +83,14 @@ export function createZoneEditor() {
   return { root, render };
 }
 
-function placeholder(text) {
+function placeholder(symbol, title, text) {
   return element("div", {
-    className: "editor__placeholder",
-    children: [element("p", { text })],
+    className: "empty",
+    children: [
+      element("span", { className: "empty__icon", children: [icon(symbol, { size: "lg" })] }),
+      element("p", { className: "empty__title", text: title }),
+      element("p", { text }),
+    ],
   });
 }
 
@@ -87,20 +109,29 @@ function createHeading(synced, device, zone) {
   });
 }
 
+/** Ein Abschnitt als Karte mit Ueberschrift. */
+function section(heading, children, variant = "") {
+  return element("section", {
+    className: `card card--glass editor__section ${variant}`.trim(),
+    children: [
+      element("div", {
+        className: "card__body",
+        children: [element("h3", { className: "section-label", text: heading }), ...children],
+      }),
+    ],
+  });
+}
+
 function createColorSection(effect, device) {
   const slots = effectMeta(effect.kind).colorSlots;
 
   if (slots === 0) {
-    return element("section", {
-      className: "editor__section",
-      children: [
-        element("h3", { className: "editor__heading", text: "Farben" }),
-        element("p", {
-          className: "editor__note",
-          text: "Dieser Effekt erzeugt seine Farben selbst und verwendet die Auswahl nicht.",
-        }),
-      ],
-    });
+    return section("Farben", [
+      element("p", {
+        className: "help",
+        text: "Dieser Effekt erzeugt seine Farben selbst und verwendet die Auswahl nicht.",
+      }),
+    ]);
   }
 
   // Nur wenn der Effekt tatsaechlich in der Firmware laeuft, gilt deren feste
@@ -123,82 +154,67 @@ function createColorSection(effect, device) {
     );
   }
 
-  return element("section", {
-    className: "editor__section",
-    children: [
-      element("h3", { className: "editor__heading", text: "Farben" }),
-      restricted
-        ? element("p", {
-            className: "editor__note",
-            text: "Dieses Geraet speichert zu einem Firmware-Effekt nur einen Platz aus einer festen Farbliste. Freie Farben gibt es bei Effekten, die urblightning selbst rechnet.",
-          })
-        : null,
-      ...fields,
-    ],
-  });
+  return section("Farben", [
+    restricted
+      ? element("p", {
+          className: "help",
+          text: "Dieses Geraet speichert zu einem Firmware-Effekt nur einen Platz aus einer festen Farbliste. Freie Farben gibt es bei Effekten, die urblightning selbst rechnet.",
+        })
+      : null,
+    ...fields,
+  ]);
 }
 
 function createSliderSection(effect) {
-  // Bei einem stehenden Effekt bewegt sich nichts, was schneller laufen koennte
-  const animated = !["off", "static"].includes(effect.kind);
-  const spatial = ["rainbow", "wave", "twinkle"].includes(effect.kind);
+  const animated = ANIMATED.includes(effect.kind);
+  const spatial = SPATIAL.includes(effect.kind);
 
-  return element("section", {
-    className: "editor__section",
-    children: [
-      element("h3", { className: "editor__heading", text: "Regler" }),
-      createSlider({
-        label: "Helligkeit",
-        value: effect.brightness,
-        onChange: (brightness) => actions.updateEffect({ brightness }),
-      }),
-      createSlider({
-        label: "Geschwindigkeit",
-        value: effect.speed,
-        disabled: !animated,
-        onChange: (speed) => actions.updateEffect({ speed }),
-      }),
-      createDirectionToggle({
-        value: effect.direction,
-        disabled: !spatial,
-        onChange: (direction) => actions.updateEffect({ direction }),
-      }),
-    ],
-  });
+  return section("Regler", [
+    createSlider({
+      label: "Helligkeit",
+      value: effect.brightness,
+      onChange: (brightness) => actions.updateEffect({ brightness }),
+    }),
+    createSlider({
+      label: "Geschwindigkeit",
+      value: effect.speed,
+      disabled: !animated,
+      onChange: (speed) => actions.updateEffect({ speed }),
+    }),
+    createDirectionToggle({
+      value: effect.direction,
+      disabled: !spatial,
+      onChange: (direction) => actions.updateEffect({ direction }),
+    }),
+  ]);
 }
 
 function createLengthSection(device, zone) {
-  return element("section", {
-    className: "editor__section",
-    children: [
-      element("h3", { className: "editor__heading", text: "Streifenlaenge" }),
-      element("p", {
-        className: "editor__note",
-        text: "Die Hardware kann die Laenge nicht messen. Ein zu kleiner Wert laesst das Ende dunkel, ein zu grosser laesst den Effekt zu langsam wirken.",
-      }),
-      createNumberField({
-        label: "LEDs an diesem Anschluss",
-        value: zone.led_count,
-        min: 0,
-        max: 240,
-        onChange: (ledCount) => actions.setZoneLedCount(device.id, zone.index, ledCount),
-      }),
-    ],
-  });
+  return section("Streifenlaenge", [
+    element("p", {
+      className: "help",
+      text: "Die Hardware kann die Laenge nicht messen. Ein zu kleiner Wert laesst das Ende dunkel, ein zu grosser laesst den Effekt zu langsam wirken.",
+    }),
+    createNumberField({
+      label: "LEDs am Anschluss",
+      value: zone.led_count,
+      min: 0,
+      max: 240,
+      onChange: (ledCount) => actions.setZoneLedCount(device.id, zone.index, ledCount),
+    }),
+  ]);
 }
 
 function createPersistSection(device) {
-  return element("section", {
-    className: "editor__section editor__section--muted",
-    children: [
-      element("h3", { className: "editor__heading", text: "Dauerhaft speichern" }),
+  return section(
+    "Dauerhaft speichern",
+    [
       element("p", {
-        className: "editor__note",
+        className: "help",
         text: "Uebernimmt die aktuellen Einstellungen in den Speicher des Geraets, sodass sie auch ohne urblightning gelten. Nur sparsam verwenden: der Speicher haelt eine begrenzte Zahl von Schreibvorgaengen aus.",
       }),
       element("button", {
-        className: "button button--quiet",
-        text: "In das Geraet schreiben",
+        className: "btn btn--secondary",
         attrs: { type: "button" },
         on: {
           click: () => {
@@ -207,7 +223,12 @@ function createPersistSection(device) {
             }
           },
         },
+        children: [
+          icon("save", { size: "sm" }),
+          element("span", { text: "In das Geraet schreiben" }),
+        ],
       }),
     ],
-  });
+    "editor__section--muted",
+  );
 }

@@ -1,98 +1,159 @@
 /* Der Editor auf der rechten Seite. */
 
-.editor__placeholder {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  color: var(--text-muted);
-  text-align: center;
-}
+@layer app {
+  .editor__header {
+    margin-bottom: var(--space-5);
+  }
 
-.editor__header {
-  margin-bottom: var(--space-5);
-}
+  .editor__title {
+    margin: 0;
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
+  }
 
-.editor__title {
-  font-size: var(--font-heading);
-}
+  .editor__subtitle {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
 
-.editor__subtitle {
-  margin-top: var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--font-small);
-}
+  .editor__section {
+    margin-bottom: var(--space-5);
+  }
 
-.editor__section {
-  margin-bottom: var(--space-5);
-  padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-medium);
-  background-color: var(--surface-raised);
-}
+  .editor__note {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
 
-/* Fuer Bereiche, die man selten und mit Bedacht benutzt */
-.editor__section--muted {
-  border-style: dashed;
-  background-color: transparent;
-}
+  /* Effektauswahl */
 
-.editor__heading {
-  margin-bottom: var(--space-3);
-  color: var(--text-secondary);
-  font-size: var(--font-small);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
+  .effect-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-2);
+  }
 
-.editor__note {
-  margin-bottom: var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--font-small);
-}
+  .effect {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-thin) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface-2);
+    color: inherit;
+    font: inherit;
+    font-weight: var(--font-medium);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease);
+  }
 
-.effect-picker__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: var(--space-2);
-}
+  .effect:hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-surface-3);
+  }
 
-.effect {
-  position: relative;
-  padding: var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-small);
-  background-color: var(--surface-overlay);
-  text-align: left;
-  transition: border-color 120ms ease, background-color 120ms ease;
-}
+  .effect.is-selected {
+    border-color: var(--color-accent-line);
+    background-color: var(--color-accent-soft);
+  }
 
-.effect:hover {
-  background-color: var(--surface-hover);
-}
+  /*
+   * Der Punkt kennzeichnet Effekte, die das Geraet selbst rechnet und die
+   * deshalb weiterlaufen, wenn urblightning beendet wird.
+   */
+  .effect__firmware {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: var(--radius-full);
+    background-color: var(--color-success);
+  }
 
-.effect--selected {
-  border-color: var(--accent);
-  background-color: rgba(76, 141, 255, 0.16);
-}
+  /* Reglerzeilen */
 
-.effect__label {
-  font-weight: 500;
-}
+  .control-row {
+    display: grid;
+    grid-template-columns: 9rem 1fr auto;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
 
-/* Der Punkt kennzeichnet Effekte, die das Geraet selbst rechnet */
-.effect__firmware {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--success);
-}
+  .control-row:last-child {
+    margin-bottom: 0;
+  }
 
-.effect-picker__legend {
-  margin-top: var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--font-small);
+  .control-row.is-disabled {
+    opacity: 0.5;
+  }
+
+  .control-row__label {
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .control-row__value {
+    min-width: 3.5rem;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    /* Feste Ziffernbreite, damit die Anzeige beim Ziehen nicht springt */
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Farbfeld */
+
+  .color-input {
+    width: 3.5rem;
+    height: 2rem;
+    padding: 0;
+    border: var(--border-thin) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    cursor: pointer;
+  }
+
+  /* Feste Farbauswahl der Firmware */
+
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /*
+   * Die Farbe kommt vom Geraet und ist deshalb nicht im Voraus als Stilregel
+   * formulierbar. Uebergeben wird nur der reine Farbwert als Variable, die
+   * gesamte Gestaltung steht hier.
+   */
+  .swatch {
+    width: 2rem;
+    height: 2rem;
+    border: var(--border-med) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--swatch-color);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .swatch:hover {
+    transform: scale(1.08);
+  }
+
+  .swatch.is-selected {
+    border-color: var(--color-text);
+    box-shadow: var(--shadow-glow);
+  }
 }

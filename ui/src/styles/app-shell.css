@@ -1,0 +1,130 @@
+/*
+ * Grundgeruest: Hintergrund, Fensteraufteilung, Kopfzeile.
+ *
+ * Alles in der Ebene "app", damit es den Baukasten schlaegt, ohne dass es
+ * dafuer Gewichtung braucht. Verwendet werden ausschliesslich semantische
+ * Tokens, niemals Rohwerte und niemals die Primitive mit dem Praefix urb.
+ */
+
+@layer app {
+  /*
+   * Damit Glas ueberhaupt wirkt, braucht es etwas zum Verschwimmen. Zwei
+   * ruhige Farbschleier aus den Markentoenen reichen aus und passen sich
+   * ueber die Tokens von selbst an Hell und Dunkel an.
+   */
+  .app-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-base);
+    background-color: var(--color-bg);
+    background-image:
+      radial-gradient(60rem 40rem at 12% -10%, var(--tone-azure-soft), transparent 65%),
+      radial-gradient(55rem 38rem at 92% 8%, var(--tone-indigo-soft), transparent 60%),
+      radial-gradient(45rem 35rem at 70% 105%, var(--tone-jade-soft), transparent 60%);
+    pointer-events: none;
+  }
+
+  .app {
+    position: relative;
+    z-index: var(--z-raised);
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    height: 100vh;
+  }
+
+  /* Kopfzeile */
+
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: var(--border-thin) solid var(--color-border);
+  }
+
+  .app-header__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .app-header__title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--font-semibold);
+    line-height: var(--leading-tight);
+  }
+
+  .app-header__group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Schiebt alles Folgende an den rechten Rand */
+  .app-header__group--end {
+    margin-left: auto;
+  }
+
+  .app-header__select {
+    min-width: 12rem;
+  }
+
+  /* Arbeitsflaeche */
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 21rem 1fr;
+    min-height: 0;
+  }
+
+  /*
+   * Beide Spalten laufen einzeln. Ein gemeinsamer Bildlauf wuerde die
+   * Geraeteliste aus dem Blick schieben, waehrend rechts eingestellt wird.
+   */
+  .workspace__sidebar,
+  .workspace__main {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .workspace__sidebar {
+    padding: var(--space-4);
+    border-right: var(--border-thin) solid var(--color-border);
+  }
+
+  .workspace__main {
+    padding: var(--space-6);
+  }
+
+  /*
+   * Bei schmalem Fenster wandert die Geraeteliste nach oben, sonst faellt der
+   * Editor auf eine Breite zusammen, in der die Regler nicht mehr bedienbar sind.
+   */
+  @media (max-width: 60rem) {
+    .workspace {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+
+    .workspace__sidebar {
+      border-right: none;
+      border-bottom: var(--border-thin) solid var(--color-border);
+    }
+  }
+
+  /* Ueberschrift eines Abschnitts in der Seitenspalte */
+  .section-label {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Meldung, wenn die Anwendung selbst nicht erreichbar ist */
+  .fatal {
+    margin: var(--space-6);
+  }
+}

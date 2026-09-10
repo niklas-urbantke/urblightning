@@ -4,9 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>urblightning</title>
+
+    <!--
+      Die Rangfolge der Ebenen wird einmal festgelegt, bevor irgendein
+      Stylesheet geladen wird. Spaetere Ebenen gewinnen, ganz ohne Gewichtung.
+    -->
+    <style>
+      @layer tokens, base, components, app;
+    </style>
+
+    <!--
+      Ohne defer, damit das Theme steht, bevor das erste Bild gezeichnet wird.
+      Sonst blitzt beim Start kurz das helle Design auf.
+    -->
+    <script type="module" src="/src/lib/theme.js"></script>
     <link rel="stylesheet" href="/src/styles/index.css" />
   </head>
   <body>
+    <!--
+      Der Hintergrund liegt hinter allem und gibt dem Glas etwas zum
+      Verschwimmen. Ohne ihn wirkt die Unschaerfe wie eine glatte Flaeche.
+    -->
+    <div class="app-backdrop" aria-hidden="true"></div>
+
     <div id="app" class="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

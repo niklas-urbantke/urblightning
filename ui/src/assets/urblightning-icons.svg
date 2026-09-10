@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <!--
+    Ergaenzungen zum Symbolsatz von urbDesign.
+
+    Der uebernommene Satz bringt kein Sinnbild fuer Tastatur und Maus mit. Statt
+    die Fremddatei zu veraendern, was bei einem spaeteren Abgleich verloren
+    ginge, stehen die beiden hier daneben. Bauart ist dieselbe: 24 mal 24,
+    Linienzeichnung, Farbe kommt von aussen ueber die Variablen des Satzes.
+  -->
+  <symbol id="urbl-keyboard" viewBox="0 0 24 24" fill="var(--icon-fill, none)"
+          stroke="var(--icon-stroke, currentColor)" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" data-cat="Geraete">
+    <rect x="2" y="6" width="20" height="12" rx="2" />
+    <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 13.5h.01M10 13.5h.01M14 13.5h.01M18 13.5h.01" />
+    <path d="M8.5 16.5h7" />
+  </symbol>
+
+  <symbol id="urbl-mouse" viewBox="0 0 24 24" fill="var(--icon-fill, none)"
+          stroke="var(--icon-stroke, currentColor)" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" data-cat="Geraete">
+    <rect x="6" y="2.5" width="12" height="19" rx="6" />
+    <path d="M12 6.5v4" />
+  </symbol>
+</svg>

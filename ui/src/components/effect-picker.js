@@ -8,23 +8,43 @@
  */
 
 import { EFFECTS } from "../state/store.js";
-import { element } from "../util/dom.js";
+import { element, toggleClass } from "../util/dom.js";
+import { icon } from "../util/icon.js";
+
+/** Symbol je Effektart. */
+const SYMBOLS = {
+  off: "power",
+  static: "circle",
+  breathing: "activity",
+  color_cycle: "refresh",
+  rainbow: "sun",
+  wave: "line-chart",
+  flash: "zap",
+  twinkle: "star",
+};
 
 /**
  * @param {object} options - selected, hardwareEffects, onSelect
  */
 export function createEffectPicker({ selected, hardwareEffects, onSelect }) {
-  return element("div", {
-    className: "effect-picker",
+  return element("section", {
+    className: "card card--glass editor__section",
     children: [
-      element("h3", { className: "editor__heading", text: "Effekt" }),
       element("div", {
-        className: "effect-picker__grid",
-        children: EFFECTS.map((effect) => createOption(effect, selected, hardwareEffects, onSelect)),
-      }),
-      element("p", {
-        className: "effect-picker__legend",
-        text: "Ein Punkt bedeutet: Das Geraet rechnet den Effekt selbst und behaelt ihn, wenn urblightning beendet wird.",
+        className: "card__body",
+        children: [
+          element("h3", { className: "section-label", text: "Effekt" }),
+          element("div", {
+            className: "effect-grid",
+            children: EFFECTS.map((effect) =>
+              createOption(effect, selected, hardwareEffects, onSelect),
+            ),
+          }),
+          element("p", {
+            className: "help",
+            text: "Ein Punkt bedeutet: Das Geraet rechnet den Effekt selbst und behaelt ihn, wenn urblightning beendet wird.",
+          }),
+        ],
       }),
     ],
   });
@@ -34,8 +54,8 @@ function createOption(effect, selected, hardwareEffects, onSelect) {
   const isSelected = effect.kind === selected;
   const inFirmware = hardwareEffects.includes(effect.kind);
 
-  return element("button", {
-    className: isSelected ? "effect effect--selected" : "effect",
+  const button = element("button", {
+    className: "effect",
     attrs: {
       type: "button",
       "aria-pressed": isSelected ? "true" : "false",
@@ -43,8 +63,12 @@ function createOption(effect, selected, hardwareEffects, onSelect) {
     },
     on: { click: () => onSelect(effect.kind) },
     children: [
-      element("span", { className: "effect__label", text: effect.label }),
+      icon(SYMBOLS[effect.kind] ?? "circle", { size: "sm" }),
+      element("span", { text: effect.label }),
       inFirmware ? element("span", { className: "effect__firmware" }) : null,
     ],
   });
+
+  toggleClass(button, "is-selected", isSelected);
+  return button;
 }

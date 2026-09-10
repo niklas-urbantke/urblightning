@@ -8,22 +8,31 @@
  */
 
 import { createDeviceList } from "./components/device-list.js";
+import { createHeader } from "./components/header.js";
 import { createNotice } from "./components/notice.js";
-import { createProfileBar } from "./components/profile-bar.js";
 import { createZoneEditor } from "./components/zone-editor.js";
 import { getState, refresh, subscribe } from "./state/store.js";
 import { element } from "./util/dom.js";
+import { icon, injectSprites } from "./util/icon.js";
+
+// Die Sprites kommen zur Bauzeit als Text herein. Das erspart einen Abruf zur
+// Laufzeit und stellt sicher, dass die Symbole im selben Dokument liegen,
+// ohne das weder die Farbvariablen noch die Verlaufsstriche greifen.
+import urbdesignSprite from "./assets/urbdesign-icons.svg?raw";
+import urblightningSprite from "./assets/urblightning-icons.svg?raw";
 
 function mount() {
+  injectSprites([urbdesignSprite, urblightningSprite]);
+
   const app = document.querySelector("#app");
 
+  const header = createHeader();
   const notice = createNotice();
-  const profileBar = createProfileBar();
   const deviceList = createDeviceList();
   const zoneEditor = createZoneEditor();
 
   app.append(
-    profileBar.root,
+    header.root,
     notice.root,
     element("div", {
       className: "workspace",
@@ -31,7 +40,8 @@ function mount() {
     }),
   );
 
-  const parts = [notice, profileBar, deviceList, zoneEditor];
+  const parts = [header, notice, deviceList, zoneEditor];
+
   subscribe((state) => {
     for (const part of parts) {
       part.render(state);
@@ -44,11 +54,21 @@ function mount() {
   }
 
   refresh().catch((error) => {
-    // Schlaegt schon der erste Abruf fehl, ist die Anwendung nicht erreichbar
+    // Schlaegt schon der erste Abruf fehl, ist die Anwendung nicht erreichbar.
+    // Dann hilft kein Hinweis in der Oberflaeche, sondern nur eine Meldung, die
+    // stehen bleibt.
     app.append(
-      element("p", {
-        className: "fatal",
-        text: `Die Anwendung antwortet nicht: ${error.message}`,
+      element("div", {
+        className: "alert alert--danger fatal",
+        children: [
+          element("span", { className: "alert__icon", children: [icon("alert-triangle")] }),
+          element("div", {
+            children: [
+              element("p", { className: "alert__title", text: "Die Anwendung antwortet nicht" }),
+              element("p", { text: error.message }),
+            ],
+          }),
+        ],
       }),
     );
   });
