@@ -1,0 +1,14 @@
+[package]
+name = "urb-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Effektmaschine: rechnet Effekte in Farbwerte und verteilt sie auf die Geraete"
+
+[dependencies]
+urb-core = { workspace = true }
+urb-drivers = { workspace = true }
+urb-config = { workspace = true }
+parking_lot = { workspace = true }
+tracing = { workspace = true }

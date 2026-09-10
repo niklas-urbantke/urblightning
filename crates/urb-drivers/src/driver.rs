@@ -25,6 +25,18 @@ pub trait RgbDevice: Send {
     /// kennt. Der Aufrufer weicht dann auf [`RgbDevice::write_frame`] aus.
     fn apply_effect(&mut self, zone_index: usize, effect: &EffectSettings) -> Result<()>;
 
+    /// Aendert die eingestellte LED-Anzahl einer Zone.
+    ///
+    /// Nur bei Zonen sinnvoll, die als `resizable` gemeldet sind: dort haengt
+    /// ein Streifen, dessen Laenge nur der Nutzer kennt. Die Voreinstellung
+    /// lehnt den Aufruf ab, weil die meisten Geraete eine feste Bestueckung haben.
+    fn set_zone_led_count(&mut self, zone_index: usize, _led_count: usize) -> Result<()> {
+        Err(urb_core::Error::ZoneNotFound {
+            device: self.info().id.clone(),
+            zone: zone_index,
+        })
+    }
+
     /// Schaltet den Direktmodus scharf oder ab.
     ///
     /// Viele Geraete brauchen dafuer ein eigenes Kommando und nehmen erst

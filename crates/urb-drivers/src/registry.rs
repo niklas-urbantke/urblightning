@@ -8,18 +8,13 @@ use urb_core::{DeviceId, DeviceInfo, Error, Result};
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
 use crate::msi::MysticLightFactory;
-use crate::trust::{TrustKeyboardFactory, TrustMouseFactory};
 
 /// Alle mitgelieferten Treiber.
 ///
 /// Die Reihenfolge bestimmt die Anzeige in der Oberflaeche: erst das Mainboard,
 /// dann die Peripherie.
 pub fn factories() -> Vec<Box<dyn DriverFactory>> {
-    vec![
-        Box::new(MysticLightFactory),
-        Box::new(TrustKeyboardFactory),
-        Box::new(TrustMouseFactory),
-    ]
+    vec![Box::new(MysticLightFactory)]
 }
 
 /// Die geoeffneten Geraete des laufenden Systems.

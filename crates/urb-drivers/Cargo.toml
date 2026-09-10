@@ -11,3 +11,6 @@ urb-core = { workspace = true }
 hidapi = { workspace = true }
 tracing = { workspace = true }
 parking_lot = { workspace = true }
+
+[dev-dependencies]
+tracing-subscriber = { workspace = true }

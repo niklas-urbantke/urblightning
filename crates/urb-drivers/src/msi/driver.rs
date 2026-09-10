@@ -180,6 +180,30 @@ impl RgbDevice for MysticLightDevice {
         self.write_config(false)
     }
 
+    fn set_zone_led_count(&mut self, zone_index: usize, led_count: usize) -> Result<()> {
+        let zone = self.zone_for_index(zone_index)?;
+        if !zone.is_addressable() {
+            return Err(Error::unsupported(
+                &self.info.id,
+                format!("{} hat eine feste Bestueckung", zone.label()),
+            ));
+        }
+
+        let capped = led_count.min(zone.max_led_count());
+        if let Some(described) = self.info.zones.iter_mut().find(|entry| entry.index == zone_index) {
+            described.led_count = capped;
+        }
+        self.desired.set_zone_led_count(zone, capped);
+
+        // Der Direktmodus haengt an den Streifenlaengen und muss neu scharf
+        // geschaltet werden, sonst landen die Farben an falschen Stellen
+        if self.direct_mode {
+            self.desired = ConfigPacket::direct_mode_arming(self.strip_lengths());
+        }
+
+        self.write_config(false)
+    }
+
     fn set_direct_mode(&mut self, enabled: bool) -> Result<()> {
         if enabled == self.direct_mode {
             return Ok(());

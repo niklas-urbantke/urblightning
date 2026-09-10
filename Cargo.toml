@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/urb-core",
     "crates/urb-config",
+    "crates/urb-drivers",
+    "crates/urb-engine",
 ]
 
 [workspace.package]
