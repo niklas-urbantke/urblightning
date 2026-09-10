@@ -54,9 +54,19 @@ fi
 echo "Symbole nach ${ICON_ROOT} kopiert"
 
 # Menueeintrag
+#
+# Der Platzhalter fuer das Programm wird durch den tatsaechlichen Pfad ersetzt.
+# Ein blosser Programmname genuegt nicht: die Arbeitsumgebung startet Eintraege
+# mit dem Suchpfad der Anmeldesitzung, und darin fehlt ~/.local/bin haeufig.
+
+SOURCE_DESKTOP="$(dirname "${BASH_SOURCE[0]}")/${DESKTOP_FILE}"
+PREPARED_DESKTOP="$(mktemp)"
+trap 'rm -f "$PREPARED_DESKTOP"' EXIT
+
+sed "s|@BINARY@|${BIN_DIR}/urblightning|" "$SOURCE_DESKTOP" > "$PREPARED_DESKTOP"
 
 install -d "$APP_DIR"
-install -m 0644 "$(dirname "${BASH_SOURCE[0]}")/${DESKTOP_FILE}" "${APP_DIR}/${DESKTOP_FILE}"
+install -m 0644 "$PREPARED_DESKTOP" "${APP_DIR}/${DESKTOP_FILE}"
 echo "Menueeintrag nach ${APP_DIR}/${DESKTOP_FILE} kopiert"
 
 # Zwischenspeicher auffrischen, sonst taucht der Eintrag erst nach dem
@@ -72,13 +82,10 @@ if [[ "${1:-}" == "--desktop" ]]; then
 
     if [[ -d "$desktop_dir" ]]; then
         # Auf der Arbeitsflaeche muss die Datei ausfuehrbar sein, sonst zeigt
-        # Plasma statt des Symbols einen Hinweis auf eine nicht vertraute Datei
-        install -m 0755 "$(dirname "${BASH_SOURCE[0]}")/${DESKTOP_FILE}" "${desktop_dir}/${DESKTOP_FILE}"
-
-        # KDE fragt sonst beim ersten Klick nach, ob der Datei zu trauen ist
-        command -v kwriteconfig6 >/dev/null 2>&1 &&
-            kwriteconfig6 --file "${desktop_dir}/${DESKTOP_FILE}" --group "Desktop Entry" --key "X-KDE-AuthorizeExecute" "true" || true
-
+        # Plasma statt des Symbols einen Hinweis auf eine nicht vertraute Datei.
+        # Der Schluessel zum Vertrauen steht bereits in der Vorlage, damit die
+        # Datei nicht nachtraeglich umgeschrieben und dabei umsortiert wird.
+        install -m 0755 "$PREPARED_DESKTOP" "${desktop_dir}/${DESKTOP_FILE}"
         echo "Verknuepfung nach ${desktop_dir}/${DESKTOP_FILE} gelegt"
     else
         echo "Kein Ordner fuer die Arbeitsflaeche gefunden, uebersprungen" >&2

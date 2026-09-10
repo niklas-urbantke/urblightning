@@ -17,7 +17,7 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 | --- | --- | --- | --- |
 | Mainboard | MSI MPG B550 Gaming Plus (MS-7C56) | 1462:7C56 | angesteuert, vier Zonen |
 | Tastatur | Trust GXT 871 ZORA | 145F:0348 | angesteuert, nur schreibend |
-| Maus | Trust GXT 923 YBAR | 145F:030F | erkannt, Protokoll fehlt |
+| Maus | Trust GXT 923 YBAR | 145F:030F | erkannt, Protokoll bekannt, noch nicht umgesetzt |
 | Grafikkarte | AMD Radeon RX 9060 XT (Navi 44) | PCI 2d:00.0 | keine Beleuchtung |
 
 Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
@@ -31,8 +31,9 @@ Am 10.09.2026 an der Hardware geprueft:
   nicht, der Effekt wird also gerechnet und als Einzel-LED-Pakete geschrieben.
   Ueber Minuten kein Fehler, rund 0,2 Prozent Prozessorlast.
 
-Nicht geprueft ist bisher nur, ob die LEDs mit blossem Auge tatsaechlich das
-Richtige tun. Die Befehle kommen an, die Wirkung ist unbestaetigt.
+**Vom Nutzer bestaetigt: Effekte und Farben stimmen an der Hardware.** Damit ist
+die Kette von der Oberflaeche bis zur Leuchtdiode fuer Mainboard und Tastatur
+vollstaendig geprueft.
 
 ## Aufbau
 
@@ -202,6 +203,15 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
   Ohne Aussortieren erscheint die Tastatur sechsfach.
 - **Die Anwendung startet nicht zwangslaeufig auf dem Hauptbildschirm.** Bei
   drei Bildschirmen hilft `wmctrl -i -r <id> -e 0,x,y,b,h`.
+- **Ein Desktop-Eintrag braucht einen absoluten Pfad in `Exec`.** Die
+  Arbeitsumgebung startet Eintraege mit dem Suchpfad der Anmeldesitzung, und
+  darin fehlt `~/.local/bin`. Ein Eintrag mit blossem Programmnamen tut beim
+  Anklicken schlicht nichts. `install.sh` setzt den Pfad deshalb selbst ein.
+- **`kwriteconfig6` schreibt die Datei neu** und wirft dabei Kommentare weg und
+  sortiert die Schluessel um. Der Schluessel zum Vertrauen steht deshalb direkt
+  in der Vorlage.
+- **`pkill -f urblightning` bringt die eigene Shell um**, weil das Muster auch
+  auf die eigene Befehlszeile passt. `pkill -x urblightning` verwenden.
 
 ## Was noch offen ist
 
@@ -210,20 +220,17 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
    Tastenbelegung und die Vorgabewerte des Zuruecksetzens. Sie stehen alle im
    Serialisierer der Herstellersoftware und sind reine Fleissarbeit. Erst danach
    darf der erste Schreibvorgang stattfinden.
-2. **Bestaetigung an der Beleuchtung selbst.** Die Befehle laufen fehlerfrei
-   durch, dass die LEDs tatsaechlich das Richtige tun, ist bisher nicht mit
-   eigenen Augen geprueft.
-3. **Zuordnung Leuchtstelle zu Taste.** Sie steht in der Herstellersoftware
+2. **Zuordnung Leuchtstelle zu Taste.** Sie steht in der Herstellersoftware
    unter `backend/others/SKLocation.js`. Ohne sie wird das Raster der Tastatur
    als durchgehende Kette gefuehrt, was fuer laufende Effekte reicht, fuer eine
    Beleuchtung einzelner Tasten aber nicht.
-4. **Bruecke zu OpenRGB** als Rueckfallweg fuer Geraete ohne eigenen Treiber,
+3. **Bruecke zu OpenRGB** als Rueckfallweg fuer Geraete ohne eigenen Treiber,
    etwa Speicherriegel ueber den SMBus. Vorgesehen in den Einstellungen unter
    `openrgb_bridge`, noch nicht umgesetzt.
-5. **Auslieferung.** AppImage und Debian-Paket sind in `tauri.conf.json`
+4. **Auslieferung.** AppImage und Debian-Paket sind in `tauri.conf.json`
    vorbereitet, aber noch nie gebaut worden. Es gibt bisher keine Ablaeufe fuer
    automatische Erstellung.
-6. **PDF-Fassung der Doku.** `docs/build-pdf.sh` ist geschrieben, aber noch nie
+5. **PDF-Fassung der Doku.** `docs/build-pdf.sh` ist geschrieben, aber noch nie
    ausgefuehrt worden.
 
 ## Einrichtung auf einem frischen System

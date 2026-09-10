@@ -6,9 +6,18 @@ GenericName=RGB-Beleuchtungsverwaltung
 GenericName[en]=RGB lighting control
 Comment=Beleuchtung von Mainboard, Tastatur und Maus steuern
 Comment[en]=Control the lighting of motherboard, keyboard and mouse
-Exec=urblightning
+# Absoluter Pfad, keine blosse Bezeichnung. Die Arbeitsumgebung startet
+# Eintraege mit dem Suchpfad der Anmeldesitzung, und darin fehlt
+# ~/.local/bin regelmaessig. Ein Eintrag mit blossem Namen laesst sich dann
+# nicht aufloesen und tut beim Anklicken schlicht nichts.
+# Den Platzhalter ersetzt install.sh.
+Exec=@BINARY@
 Icon=urblightning
 Terminal=false
+
+# Ohne diesen Schluessel fragt Plasma beim ersten Anklicken auf der
+# Arbeitsflaeche nach, ob der Datei zu trauen ist.
+X-KDE-AuthorizeExecute=true
 # Settings ist die Hauptkategorie, HardwareSettings die Unterkategorie dazu.
 # Zwei Hauptkategorien wuerden den Eintrag an zwei Stellen im Menue erscheinen
 # lassen.
