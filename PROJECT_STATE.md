@@ -219,6 +219,10 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
   in der Vorlage.
 - **`pkill -f urblightning` bringt die eigene Shell um**, weil das Muster auch
   auf die eigene Befehlszeile passt. `pkill -x urblightning` verwenden.
+- **Der Menueeintrag startet eine Kopie**, nicht das Programm im Projekt. Nach
+  jedem Neubauen muss `packaging/desktop/install.sh` erneut laufen, sonst
+  startet die Verknuepfung stillschweigend einen alten Stand. Pruefen mit
+  `cmp ~/.local/bin/urblightning target/release/urblightning`.
 
 ## Was noch offen ist
 

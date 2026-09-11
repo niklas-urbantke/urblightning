@@ -80,6 +80,9 @@ Schreibt ausschliesslich unterhalb von `~/.local`, braucht also keine
 Systemverwalterrechte. Danach laesst sich urblightning aus dem Menue starten
 oder im Terminal einfach mit `urblightning` aufrufen.
 
+Das Skript kopiert das gebaute Programm mit. **Nach jedem Neubauen muss es
+erneut laufen**, sonst startet der Menueeintrag weiterhin den alten Stand.
+
 ### Nachsehen, was gefunden wird
 
 ```bash
