@@ -3,7 +3,8 @@
 Diese Datei ist die Wahrheit ueber den Stand des Projekts. Sie wird bei jeder
 Aenderung mitgefuehrt. Wer neu dazukommt, braucht ausser diesem Repo nichts.
 
-Stand: 10.09.2026, nach der ersten Pruefung an der echten Hardware.
+Stand: 11.09.2026. Alle drei Geraete werden angesteuert und sind an der
+Hardware geprueft.
 
 ## Was das Projekt ist
 
@@ -17,7 +18,7 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 | --- | --- | --- | --- |
 | Mainboard | MSI MPG B550 Gaming Plus (MS-7C56) | 1462:7C56 | angesteuert, vier Zonen |
 | Tastatur | Trust GXT 871 ZORA | 145F:0348 | angesteuert, nur schreibend |
-| Maus | Trust GXT 923 YBAR | 145F:030F | erkannt, Protokoll bekannt, noch nicht umgesetzt |
+| Maus | Trust GXT 923 YBAR | 145F:030F | angesteuert, urblightning fuehrt ihr Profil |
 | Grafikkarte | AMD Radeon RX 9060 XT (Navi 44) | PCI 2d:00.0 | keine Beleuchtung |
 
 Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
@@ -128,7 +129,8 @@ geprueft.
 
 ### Trust GXT 923 YBAR
 
-**Protokoll bekannt, Umsetzung bewusst zurueckgestellt.**
+**Angesteuert.** urblightning fuehrt ihr Profil vollstaendig, einschliesslich
+DPI-Stufen und Abfragerate.
 
 Gewonnen aus der Herstellersoftware, anders als bei der Tastatur aber aus dem
 Maschinencode: das Programm ist nativ geschrieben, nicht in JavaScript. Die
@@ -150,20 +152,25 @@ vollstaendigen Angaben stehen in `docs/protokolle/trust-ybar.html`.
 - In der Software gibt es keine Firmware-Kommandos, belegt durch drei
   unabhaengige Pruefungen
 
-**Warum trotzdem nichts geschrieben wird:** Es gibt keinen fluechtigen
+**Warum urblightning ihr Profil fuehren muss:** Es gibt keinen fluechtigen
 Schreibweg. Jede Aenderung schreibt den kompletten 512-Byte-Profilblock in den
-Dauerspeicher. Lesen laesst sich der Block nicht, er muesste also vollstaendig
-selbst erzeugt werden, einschliesslich DPI-Stufen und Tastenbelegung. Von denen
-sind rund 470 Byte noch nicht entschluesselt, und ein unvollstaendiger Block
-loescht diese Einstellungen.
+Dauerspeicher, und lesen laesst er sich nicht. Wer die Beleuchtung aendert,
+schreibt zwangslaeufig auch DPI-Stufen und Tastenbelegung mit. Damit dabei
+nichts verlorengeht, sind DPI-Stufen und Abfragerate in der Oberflaeche
+einstellbar. Die Tastenbelegung bleibt auf den Werten des Herstellers.
 
-Zwei Regeln stehen fuer den spaeteren Treiber schon fest:
+Zwei Regeln ergeben sich daraus:
 
-- Keine gerechneten Effekte auf diesem Geraet, jedes Bild waere ein
-  Schreibvorgang in den Dauerspeicher
-- Nur die sechs bekannten Kommandos zulassen, alles andere abweisen. Erlauben
-  statt verbieten, weil unbekannte Kommandos moeglicherweise in das
-  Ladeprogramm fuehren
+- **Keine gerechneten Effekte auf diesem Geraet.** Jedes Bild waere ein
+  Schreibvorgang im Dauerspeicher. Es laufen nur die fuenf Effekte der Firmware.
+- **Aenderungen werden gesammelt.** Ein vollstaendiger Schreibvorgang dauert
+  rund eine halbe Sekunde. Der Treiber wartet siebenhundert Millisekunden Ruhe
+  ab, bevor er schreibt. Gemessen: ein kompletter Reglerzug erzeugt genau einen
+  Schreibvorgang statt Dutzender.
+
+Am 11.09.2026 an der Hardware geprueft: die vollstaendige Abfolge aus
+Entsperren, Vorlauf, Profilwahl, acht Datenpaketen und Uebernehmen laeuft ohne
+eine einzige Ablehnung durch.
 
 ## Oberflaeche
 
@@ -215,11 +222,9 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
 
 ## Was noch offen ist
 
-1. **Maus GXT 923.** Das Protokoll ist bekannt, es fehlt der Bauplan der
-   uebrigen rund 470 Byte des Profilblocks: DPI-Tabelle, Abfragerate,
-   Tastenbelegung und die Vorgabewerte des Zuruecksetzens. Sie stehen alle im
-   Serialisierer der Herstellersoftware und sind reine Fleissarbeit. Erst danach
-   darf der erste Schreibvorgang stattfinden.
+1. **Tastenbelegung der Maus.** Sie wird mitgeschrieben, aber nicht angeboten:
+   der Aufbau eines Eintrags ist bekannt, die Bedeutung der Werte nur teilweise.
+   Bis dahin stehen dort die Werte des Herstellers.
 2. **Zuordnung Leuchtstelle zu Taste.** Sie steht in der Herstellersoftware
    unter `backend/others/SKLocation.js`. Ohne sie wird das Raster der Tastatur
    als durchgehende Kette gefuehrt, was fuer laufende Effekte reicht, fuer eine
@@ -284,3 +289,6 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | Doku und Liesmich | Protokolle festgehalten, Projektstand angelegt |
 | Hardwarepruefung | drei Fehler behoben, Tastatur schreibt blind |
 | Design uebernommen | Baukasten urbdesign-basic, Oberflaeche neu aufgebaut |
+| Menueeintrag | Verknuepfung auf der Arbeitsflaeche, absoluter Pfad noetig |
+| Maus entschluesselt | Protokoll und Profilblock vollstaendig |
+| Maus angesteuert | DPI-Stufen mitverwaltet, Aenderungen werden gesammelt |

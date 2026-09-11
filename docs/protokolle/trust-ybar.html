@@ -10,8 +10,9 @@
     <h1>Trust GXT 923 YBAR</h1>
     <p class="untertitel">Kabellose Maus, USB 145F:030F</p>
     <p class="stand">
-      Stand 10.09.2026. Protokoll bekannt, aber noch nicht umgesetzt. Der Grund
-      steht unter <a href="#hindernis">Warum noch nichts geschrieben wird</a>.
+      Stand 11.09.2026. Umgesetzt in
+      <code>crates/urb-drivers/src/trust/mouse/</code> und an der Hardware
+      geprueft.
     </p>
 
     <h2>Woher die Angaben stammen</h2>
@@ -146,7 +147,7 @@
       </li>
     </ul>
 
-    <h2 id="hindernis">Warum noch nichts geschrieben wird</h2>
+    <h2 id="hindernis">Warum urblightning das ganze Profil fuehrt</h2>
     <div class="gefahr">
       <p>
         <strong>Es gibt keinen fluechtigen Schreibweg.</strong> Jede Aenderung,
@@ -162,7 +163,7 @@
         Einstellungen.
       </p>
     </div>
-    <p>Daraus folgen zwei Regeln fuer den spaeteren Treiber:</p>
+    <p>Daraus folgen zwei Regeln, die der Treiber einhaelt:</p>
     <ul>
       <li>
         <strong>Keine gerechneten Effekte auf diesem Geraet.</strong> Jedes Bild
@@ -171,9 +172,15 @@
         bis 4.
       </li>
       <li>
-        <strong>Erst der vollstaendige Bauplan, dann der erste Schreibvorgang.</strong>
-        Solange die uebrigen rund 470 Byte des Blocks nicht entschluesselt sind,
-        wird nichts geschickt.
+        <strong>Aenderungen werden gesammelt.</strong> Ein vollstaendiger
+        Schreibvorgang dauert rund eine halbe Sekunde. Der Treiber wartet
+        siebenhundert Millisekunden Ruhe ab, bevor er schreibt. Gemessen: ein
+        kompletter Reglerzug erzeugt genau einen Schreibvorgang statt Dutzender.
+      </li>
+      <li>
+        <strong>DPI-Stufen und Abfragerate gehoeren dazu.</strong> Sie stehen im
+        selben Block und werden zwangslaeufig mitgeschrieben. Damit dabei nichts
+        verlorengeht, sind sie in der Oberflaeche einstellbar.
       </li>
     </ul>
 
@@ -213,12 +220,28 @@
       Laufzeit. Ein eigener Treiber oeffnet schlicht die Trust-Kennung.
     </p>
 
+    <h2>Der Profilblock</h2>
+    <p>
+      Vollstaendig entschluesselt. Die Belegung aller 512 Byte steht als
+      ausfuehrbarer und getesteter Bauplan in
+      <code>crates/urb-drivers/src/trust/mouse/profile.rs</code>, samt der
+      Vorgabewerte des Herstellers. Ein Test vergleicht den erzeugten
+      Vorgabeblock Byte fuer Byte mit denen der Herstellersoftware.
+    </p>
+    <p>
+      Eine Eigenheit verdient Erwaehnung: die DPI-Kodierung folgt keinem
+      naheliegenden Schema. Gespeichert wird die Aufloesung geteilt durch
+      vierzig, gesendet wird sie geteilt durch achtunddreissig, oberhalb von
+      4000 Punkten halbiert und mit einem Kennzeichen fuer den Massstab. Warum,
+      geht aus der Herstellersoftware nicht hervor.
+    </p>
+
     <h2>Was noch fehlt</h2>
     <p>
-      Der Bauplan der uebrigen rund 470 Byte des Profilblocks: DPI-Tabelle,
-      Abfragerate, Tastenbelegung, dazu die Vorgabewerte, die das Programm beim
-      Zuruecksetzen schreibt. Sie stehen alle im Serialisierer des Programms und
-      sind mit den vorhandenen Werkzeugen zu gewinnen, es ist reine Fleissarbeit.
+      Die Bedeutung der Tastenbelegung. Ihr Aufbau ist bekannt, sechzehn
+      Eintraege zu vier Byte, und sie wird unveraendert mitgeschrieben. Welche
+      Werte fuer welche Belegung stehen, ist nur teilweise geklaert, deshalb
+      bietet urblightning sie nicht zur Bearbeitung an.
     </p>
 
     <p class="fusszeile">

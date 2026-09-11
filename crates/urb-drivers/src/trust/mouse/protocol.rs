@@ -5,17 +5,9 @@
 //! den XML-Dateien der Oberflaeche gewonnen. Einzelheiten und Herkunft stehen in
 //! `docs/protokolle/trust-ybar.html`.
 //!
-//! # Dieses Modul wird noch nicht verwendet
-//!
-//! Der Treiber daneben erkennt die Maus bislang nur. Der Grund ist nicht dieses
-//! Modul, sondern der Profilblock: die Maus kennt keinen fluechtigen
-//! Schreibweg, jede Aenderung geht als vollstaendiger Block in ihren
-//! Dauerspeicher, und lesen laesst er sich nicht. Solange der Bauplan der
-//! uebrigen rund 470 Byte fehlt, wuerde ein Schreibvorgang DPI-Stufen und
-//! Tastenbelegung loeschen.
-//!
-//! Was hier steht, ist gesichert und getestet. Es fehlt ausschliesslich der
-//! Inhalt des Profilblocks jenseits der Beleuchtung.
+//! Hier steht der Weg zum Geraet: Kopfaufbau, Kommandos, Effekte und die
+//! Umrechnung der Regler. Was tatsaechlich uebertragen wird, also der
+//! 512-Byte-Profilblock, steht nebenan in [`super::profile`].
 
 use urb_core::{EffectKind, Rgb};
 

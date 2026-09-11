@@ -11,7 +11,7 @@ Geschrieben in Rust mit Tauri. Die Oberflaeche kommt ohne Rahmenwerk aus.
 | --- | --- | --- |
 | MSI MPG B550 Gaming Plus (MS-7C56) | `1462:7C56` | vier Zonen, Firmware-Effekte und Direktmodus |
 | Trust GXT 871 ZORA | `145F:0348` | Firmware-Effekte und Direktmodus, 126 Leuchtstellen |
-| Trust GXT 923 YBAR | `145F:030F` | erkannt, Protokoll unbekannt |
+| Trust GXT 923 YBAR | `145F:030F` | fuenf Firmware-Effekte, dazu DPI-Stufen und Abfragerate |
 
 Weitere Geraete lassen sich ergaenzen. Ein neuer Treiber braucht ein Modul und
 einen Eintrag in der Treiberliste, sonst nichts. Der Ablauf steht in
@@ -113,6 +113,17 @@ sie verwendet. Sonst uebernimmt die Anwendung das ganze Geraet, weil der
 Direktmodus bei dieser Hardware nicht einzelne Zonen betrifft, sondern immer
 den gesamten Baustein.
 
+### Eigenheiten der Maus
+
+Die Maus gibt ihren Zustand nicht heraus und nimmt Aenderungen nur als ganzes
+Profil entgegen. urblightning fuehrt es deshalb selbst. Damit dabei nichts
+verlorengeht, sind DPI-Stufen und Abfragerate hier einstellbar.
+
+Jede Aenderung landet in ihrem Dauerspeicher. Der Treiber sammelt deshalb und
+schreibt erst nach einer kurzen Pause: ein kompletter Reglerzug erzeugt genau
+einen Schreibvorgang statt Dutzender. Selbst gerechnete Effekte gibt es auf
+diesem Geraet aus demselben Grund nicht, nur die fuenf ihrer Firmware.
+
 ### Eigenheiten der Tastatur
 
 Die GXT 871 hat drei Eigenschaften, die in der Oberflaeche sichtbar werden:
@@ -137,12 +148,15 @@ deshalb auch dann noch, wenn ein Geraet an einem anderen Anschluss steckt.
 
 ### Dauerhaft im Geraet ablegen
 
-Beide angesteuerten Geraete koennen ihre Einstellungen in den eigenen Speicher
+Mainboard und Tastatur koennen ihre Einstellungen in den eigenen Speicher
 uebernehmen. Das ist ausdruecklich anzustossen und sollte selten geschehen: der
 Speicher haelt nur eine begrenzte Zahl von Schreibvorgaengen aus. Beim Mainboard
 gibt es zudem Berichte ueber Geraete, deren Beleuchtung nach einem solchen
-Sichern ausgefallen ist. Im Alltagsbetrieb schreibt urblightning grundsaetzlich
-fluechtig.
+Sichern ausgefallen ist. Im Alltagsbetrieb schreibt urblightning dort
+grundsaetzlich fluechtig.
+
+Bei der Maus gibt es diese Wahl nicht: sie kennt nur den Dauerspeicher. Deshalb
+sammelt der Treiber Aenderungen, statt jede einzeln zu schreiben.
 
 ## Aufbau
 
