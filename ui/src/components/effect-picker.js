@@ -17,6 +17,7 @@ const SYMBOLS = {
   static: "circle",
   breathing: "activity",
   color_cycle: "refresh",
+  color_breathing: "heart",
   rainbow: "sun",
   wave: "line-chart",
   flash: "zap",
@@ -24,9 +25,18 @@ const SYMBOLS = {
 };
 
 /**
- * @param {object} options - selected, hardwareEffects, onSelect
+ * Geraete ohne Direktmodus koennen nur, was ihre Firmware kennt. Alles andere
+ * wuerde der Planer stillschweigend durch einen Ersatz austauschen, die
+ * Auswahl saehe dann anders aus als das Geraet. Solche Effekte werden deshalb
+ * gar nicht erst angeboten. In der Sammelansicht gilt die Einschraenkung nicht.
+ *
+ * @param {object} options - selected, hardwareEffects, firmwareOnly, onSelect
  */
-export function createEffectPicker({ selected, hardwareEffects, onSelect }) {
+export function createEffectPicker({ selected, hardwareEffects, firmwareOnly = false, onSelect }) {
+  const offered = firmwareOnly
+    ? EFFECTS.filter((effect) => hardwareEffects.includes(effect.kind))
+    : EFFECTS;
+
   return element("section", {
     className: "card card--glass editor__section",
     children: [
@@ -36,7 +46,7 @@ export function createEffectPicker({ selected, hardwareEffects, onSelect }) {
           element("h3", { className: "section-label", text: "Effekt" }),
           element("div", {
             className: "effect-grid",
-            children: EFFECTS.map((effect) =>
+            children: offered.map((effect) =>
               createOption(effect, selected, hardwareEffects, onSelect),
             ),
           }),

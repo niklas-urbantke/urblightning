@@ -24,7 +24,7 @@ import { createEffectPicker } from "./effect-picker.js";
 const COLOR_LABELS = ["Farbe", "Zweite Farbe"];
 
 /** Effekte, bei denen sich etwas bewegt und das Tempo eine Rolle spielt. */
-const ANIMATED = ["breathing", "color_cycle", "rainbow", "wave", "flash", "twinkle"];
+const ANIMATED = ["breathing", "color_cycle", "color_breathing", "rainbow", "wave", "flash", "twinkle"];
 /** Effekte, die einzelne LEDs unterschiedlich faerben und deshalb eine Richtung haben. */
 const SPATIAL = ["rainbow", "wave", "twinkle"];
 
@@ -73,6 +73,7 @@ export function createZoneEditor() {
         // In der Sammelansicht gibt es kein einzelnes Geraet, dessen Firmware
         // gemeint waere, deshalb bleibt die Kennzeichnung dort leer
         hardwareEffects: device?.capabilities.hardware_effects ?? [],
+        firmwareOnly: device ? !device.capabilities.direct_mode : false,
         onSelect: (kind) => actions.updateEffect({ kind }),
       }),
       createColorSection(effect, device),
@@ -81,7 +82,11 @@ export function createZoneEditor() {
       // Einstellungen des Geraets, etwa DPI-Stufen. Stehen unter der
       // Beleuchtung, weil sie seltener gebraucht werden.
       ...createDeviceSettings(device),
-      device?.capabilities.persistent ? createPersistSection(device) : null,
+      // Geraete, die jede Aenderung ohnehin dauerhaft ablegen, brauchen kein
+      // eigenes Sichern
+      device?.capabilities.persistent && !device.capabilities.always_persistent
+        ? createPersistSection(device)
+        : null,
     );
   }
 
@@ -144,7 +149,10 @@ function section(heading, children, variant = "") {
 }
 
 function createColorSection(effect, device) {
-  const slots = effectMeta(effect.kind).colorSlots;
+  // Manche Firmware erzeugt bei einem Effekt ihre Farben selbst, obwohl er
+  // anderswo Farben verwendet. Dann gibt es nichts auszuwaehlen.
+  const selfColored = device?.capabilities.self_colored_effects?.includes(effect.kind);
+  const slots = selfColored ? 0 : effectMeta(effect.kind).colorSlots;
 
   if (slots === 0) {
     return section("Farben", [
@@ -234,19 +242,24 @@ function createPersistSection(device) {
         className: "help",
         text: "Übernimmt die aktuellen Einstellungen in den Speicher des Geräts, sodass sie auch ohne urblightning gelten. Nur sparsam verwenden: der Speicher hält eine begrenzte Zahl von Schreibvorgängen aus.",
       }),
-      element("button", {
-        className: "btn btn--secondary",
-        attrs: { type: "button" },
-        on: {
-          click: () => {
-            if (window.confirm("Einstellungen dauerhaft in das Gerät schreiben?")) {
-              actions.persistDevice(device.id);
-            }
-          },
-        },
+      element("div", {
+        className: "editor__actions",
         children: [
-          icon("save", { size: "sm" }),
-          element("span", { text: "In das Gerät schreiben" }),
+          element("button", {
+            className: "btn btn--secondary",
+            attrs: { type: "button" },
+            on: {
+              click: () => {
+                if (window.confirm("Einstellungen dauerhaft in das Gerät schreiben?")) {
+                  actions.persistDevice(device.id);
+                }
+              },
+            },
+            children: [
+              icon("save", { size: "sm" }),
+              element("span", { text: "In das Gerät schreiben" }),
+            ],
+          }),
         ],
       }),
     ],

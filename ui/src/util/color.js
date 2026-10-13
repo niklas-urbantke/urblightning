@@ -51,3 +51,47 @@ export function withColorAt(colors, slot, color) {
   next[slot] = color;
   return next;
 }
+
+/**
+ * Wandelt eine Farbe in Farbton, Saettigung und Hellwert um.
+ *
+ * Farbton in Grad von 0 bis 360, die beiden anderen von 0 bis 1. Bei Grau ist
+ * der Farbton bedeutungslos und wird als 0 gemeldet.
+ *
+ * @param {{r: number, g: number, b: number}} color
+ * @returns {{h: number, s: number, v: number}}
+ */
+export function rgbToHsv({ r, g, b }) {
+  const red = r / 255;
+  const green = g / 255;
+  const blue = b / 255;
+  const max = Math.max(red, green, blue);
+  const delta = max - Math.min(red, green, blue);
+
+  let h = 0;
+  if (delta > 0) {
+    if (max === red) {
+      h = 60 * (((green - blue) / delta) % 6);
+    } else if (max === green) {
+      h = 60 * ((blue - red) / delta + 2);
+    } else {
+      h = 60 * ((red - green) / delta + 4);
+    }
+  }
+
+  return { h: (h + 360) % 360, s: max === 0 ? 0 : delta / max, v: max };
+}
+
+/**
+ * Umkehrung von {@link rgbToHsv}.
+ *
+ * @param {{h: number, s: number, v: number}} hsv
+ * @returns {{r: number, g: number, b: number}}
+ */
+export function hsvToRgb({ h, s, v }) {
+  const channel = (n) => {
+    const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return { r: channel(5), g: channel(3), b: channel(1) };
+}

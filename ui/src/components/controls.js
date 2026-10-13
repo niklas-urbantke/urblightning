@@ -6,7 +6,8 @@
  */
 
 import { element } from "../util/dom.js";
-import { fromHex, toHex } from "../util/color.js";
+import { toHex } from "../util/color.js";
+import { createColorPicker } from "./color-picker.js";
 
 /**
  * Eine Zeile aus Beschriftung, Bedienelement und Wertanzeige.
@@ -34,10 +35,10 @@ function controlRow({ label, control, readout = null, disabled = false, grouped 
 /**
  * Schieberegler mit Wertanzeige.
  *
- * Meldet waehrend des Ziehens fortlaufend. Das ist beabsichtigt: Helligkeit
- * und Geschwindigkeit will man beim Einstellen sehen, nicht erst nach dem
- * Loslassen. Die Warteschlange zur Hardware ist kurz gehalten und bremst die
- * Oberflaeche aus, wenn die Hardware nicht hinterherkommt.
+ * Die Anzeige folgt dem Ziehen, gemeldet wird erst beim Loslassen. Die
+ * Oberflaeche baut den Editor nach jeder Meldung neu auf und ersetzt dabei
+ * auch diesen Regler. Mit einer Meldung je Zwischenschritt riss das Ziehen
+ * deshalb nach dem ersten Prozent ab.
  *
  * @param {object} options - label, value (0 bis 1), disabled, onChange
  */
@@ -57,10 +58,9 @@ export function createSlider({ label, value, disabled = false, onChange }) {
     },
     on: {
       input: (event) => {
-        const next = Number(event.target.value);
-        readout.textContent = `${next} %`;
-        onChange(next / 100);
+        readout.textContent = `${event.target.value} %`;
       },
+      change: (event) => onChange(Number(event.target.value) / 100),
     },
   });
 
@@ -102,26 +102,12 @@ export function createNumberField({ label, value, min, max, onChange }) {
 }
 
 /**
- * Farbfeld mit Anzeige des Wertes.
+ * Freie Farbauswahl. Aufbau und Begruendung stehen in color-picker.js.
  *
  * @param {object} options - label, color, onChange
  */
 export function createColorField({ label, color, onChange }) {
-  const hex = toHex(color);
-  const readout = element("span", { className: "control-row__value", text: hex });
-
-  const input = element("input", {
-    className: "color-input",
-    attrs: { type: "color", value: hex },
-    on: {
-      input: (event) => {
-        readout.textContent = event.target.value;
-        onChange(fromHex(event.target.value));
-      },
-    },
-  });
-
-  return controlRow({ label, control: input, readout });
+  return createColorPicker({ label, color, onChange });
 }
 
 /**

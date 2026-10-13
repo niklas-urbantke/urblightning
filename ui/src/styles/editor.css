@@ -21,6 +21,11 @@
     margin-bottom: var(--space-5);
   }
 
+  /* Schaltflaechen unter einem erklaerenden Absatz brauchen Luft nach oben */
+  .editor__actions {
+    margin-top: var(--space-3);
+  }
+
   .editor__note {
     margin: 0 0 var(--space-4);
     color: var(--color-text-muted);
@@ -111,16 +116,58 @@
     text-align: right;
   }
 
-  /* Farbfeld */
+  /* Farbauswahl mit Spektrum */
 
-  .color-input {
-    width: 3.5rem;
-    height: 2rem;
-    padding: 0;
-    border: var(--border-thin) solid var(--color-border-strong);
+  .color-picker {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .color-picker__wheel {
+    display: block;
+    width: min(100%, 15rem);
+    aspect-ratio: 1;
+    cursor: crosshair;
+    /* Ohne das wuerde ein Wischen auf dem Touchpad die Seite rollen */
+    touch-action: none;
+  }
+
+  .color-picker__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2);
+  }
+
+  .color-picker__preview {
+    /* Den Farbwert setzt das Skript, wie bei den Farbfeldern der Palette */
+    --swatch-color: var(--color-surface-3);
+
+    width: 2.25rem;
+    height: 2.25rem;
+    /* Kontur ausserhalb der Fuellung, Begruendung bei .swatch */
     border-radius: var(--radius-md);
-    background-color: transparent;
-    cursor: pointer;
+    background-color: var(--swatch-color);
+    box-shadow: 0 0 0 var(--border-thin) var(--color-border-strong);
+  }
+
+  .color-picker__field {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .color-picker__channel {
+    width: 4.5rem;
+    font-family: var(--font-mono);
+  }
+
+  .color-picker__hex {
+    width: 6rem;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
   }
 
   /* Feste Farbauswahl der Firmware */
@@ -147,9 +194,16 @@
 
     width: 2rem;
     height: 2rem;
-    border: var(--border-med) solid var(--color-border-strong);
+    /*
+     * Der Rahmen bleibt durchsichtig, damit die Farbe bis an die Kante reicht.
+     * Ein halbdurchsichtiger Rahmen mischt sich mit der Fuellung: bei Schwarz
+     * verschwamm er mit dem dunklen Hintergrund, und das Feld wirkte kleiner
+     * als die anderen. Die Kontur liegt deshalb als Ring ausserhalb.
+     */
+    border: var(--border-med) solid transparent;
     border-radius: var(--radius-md);
     background-color: var(--swatch-color);
+    box-shadow: 0 0 0 var(--border-thin) var(--color-border-strong);
     cursor: pointer;
     transition:
       border-color var(--dur-fast) var(--ease),

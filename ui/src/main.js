@@ -11,6 +11,8 @@ import { createDeviceList } from "./components/device-list.js";
 import { createHeader } from "./components/header.js";
 import { createNotice } from "./components/notice.js";
 import { createZoneEditor } from "./components/zone-editor.js";
+import { listen } from "@tauri-apps/api/event";
+
 import { getState, refresh, subscribe } from "./state/store.js";
 import { element } from "./util/dom.js";
 import { icon, injectSprites } from "./util/icon.js";
@@ -52,6 +54,13 @@ function mount() {
   for (const part of parts) {
     part.render(getState());
   }
+
+  // Wird ein Geraet selbst umgestellt, etwa ueber die Taste an der Maus,
+  // meldet die Anwendung das. Neu geladen wird nur dann, nicht laufend, damit
+  // ein Ziehen am Regler nicht unterbrochen wird.
+  listen("device-state-changed", () => {
+    refresh().catch(() => {});
+  });
 
   refresh().catch((error) => {
     // Schlaegt schon der erste Abruf fehl, ist die Anwendung nicht erreichbar.

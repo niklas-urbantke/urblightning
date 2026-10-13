@@ -18,8 +18,10 @@ export const EFFECTS = [
   { kind: "static", label: "Statisch", colorSlots: 1 },
   { kind: "breathing", label: "Atmen", colorSlots: 1 },
   { kind: "color_cycle", label: "Farbwechsel", colorSlots: 0 },
-  { kind: "rainbow", label: "Regenbogen", colorSlots: 0 },
+  { kind: "color_breathing", label: "Farbatmen", colorSlots: 0 },
+  // Welle vor Regenbogen, so wie die Taste der Sharkoon-Maus weiterschaltet
   { kind: "wave", label: "Welle", colorSlots: 2 },
+  { kind: "rainbow", label: "Regenbogen", colorSlots: 0 },
   { kind: "flash", label: "Blitz", colorSlots: 1 },
   { kind: "twinkle", label: "Funkeln", colorSlots: 1 },
 ];
