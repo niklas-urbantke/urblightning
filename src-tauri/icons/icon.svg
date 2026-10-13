@@ -7,14 +7,41 @@
       <stop offset="75%" stop-color="#0a84ff"/>
       <stop offset="100%" stop-color="#bf5af2"/>
     </linearGradient>
+    <!-- Derselbe Verlauf, aber ueber Kolben und Hals gemeinsam gespannt -->
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="140" y1="84" x2="372" y2="330">
+      <stop offset="0%" stop-color="#ff2d55"/>
+      <stop offset="25%" stop-color="#ff9f0a"/>
+      <stop offset="50%" stop-color="#32d74b"/>
+      <stop offset="75%" stop-color="#0a84ff"/>
+      <stop offset="100%" stop-color="#bf5af2"/>
+    </linearGradient>
     <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#2b2f3a"/>
       <stop offset="100%" stop-color="#14161c"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9aa1ae"/>
+      <stop offset="45%" stop-color="#e4e7ee"/>
+      <stop offset="100%" stop-color="#8a909c"/>
     </linearGradient>
   </defs>
 
   <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#plate)"/>
   <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="url(#spectrum)" stroke-width="14"/>
 
-  <path d="M286 76 L150 286 h84 l-32 150 L370 226 h-88 z" fill="url(#spectrum)"/>
+  <!-- Glaskolben: Kugel, die sich zum Hals verjuengt -->
+  <path d="M206 330
+           C 206 300, 186 284, 168 262
+           A 116 116 0 1 1 344 262
+           C 326 284, 306 300, 306 330 Z" fill="url(#glass)"/>
+
+  <!-- Glanzlicht -->
+  <path d="M190 160 A 78 78 0 0 1 250 120" fill="none" stroke="#ffffff" stroke-opacity="0.55"
+        stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Sockel mit Gewinde -->
+  <rect x="198" y="342" width="116" height="24" rx="12" fill="url(#metal)"/>
+  <rect x="204" y="374" width="104" height="24" rx="12" fill="url(#metal)"/>
+  <rect x="212" y="406" width="88" height="22" rx="11" fill="url(#metal)"/>
+  <path d="M232 436 h48 a 24 18 0 0 1 -48 0 z" fill="#8a909c"/>
 </svg>

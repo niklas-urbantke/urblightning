@@ -29,7 +29,7 @@ function createBrand() {
     children: [
       element("span", {
         className: "icon-tile icon-tile--azure icon-tile--sm",
-        children: [icon("zap")],
+        children: [icon("urbl-bulb")],
       }),
       element("h1", { className: "app-header__title", text: "urblightning" }),
     ],
