@@ -82,7 +82,7 @@ async function guard(action) {
   } catch (error) {
     if (error instanceof BackendError && error.permissionProblem) {
       setNotice(
-        "Kein Zugriff auf die Geraete. Einmalig ausfuehren: sudo packaging/udev/install.sh",
+        "Kein Zugriff auf die Geräte. Einmalig ausführen: sudo packaging/udev/install.sh",
         "error",
       );
     } else {
@@ -232,7 +232,7 @@ export const actions = {
     await guard(async () => {
       await backend.deleteProfile(name);
       await refresh();
-      setNotice(`Profil ${name} geloescht`, "success");
+      setNotice(`Profil ${name} gelöscht`, "success");
     });
   },
 
@@ -246,7 +246,7 @@ export const actions = {
   async persistDevice(deviceId) {
     await guard(async () => {
       await backend.persistDevice(deviceId);
-      setNotice("Einstellungen im Geraet gespeichert", "success");
+      setNotice("Einstellungen im Gerät gespeichert", "success");
     });
   },
 

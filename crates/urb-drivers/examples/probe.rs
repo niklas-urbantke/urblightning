@@ -29,7 +29,7 @@ fn main() {
     list_interfaces();
 
     println!();
-    println!("Geraete, die urblightning oeffnen konnte");
+    println!("Geräte, die urblightning öffnen konnte");
     println!("{}", "=".repeat(70));
     list_devices();
 }
@@ -38,7 +38,7 @@ fn list_interfaces() {
     let context = match ProbeContext::new() {
         Ok(context) => context,
         Err(err) => {
-            println!("hidapi liess sich nicht starten: {err}");
+            println!("hidapi ließ sich nicht starten: {err}");
             return;
         }
     };
@@ -73,7 +73,7 @@ fn list_interfaces() {
         let openable = urb_drivers::transport::hid::HidTransport::open_all(&context.hid, &filter)
             .into_iter()
             .any(|result| result.is_ok());
-        println!("    Zugriff  {}", if openable { "moeglich" } else { "verweigert" });
+        println!("    Zugriff  {}", if openable { "möglich" } else { "verweigert" });
     }
 
     if found == 0 {
@@ -91,9 +91,9 @@ fn list_devices() {
     };
 
     if registry.is_empty() {
-        println!("Kein Geraet geoeffnet.");
+        println!("Kein Gerät geöffnet.");
         println!();
-        println!("Fehlen die Geraeteberechtigungen, hilft:");
+        println!("Fehlen die Geräteberechtigungen, hilft:");
         println!("    sudo packaging/udev/install.sh");
         return;
     }
@@ -121,7 +121,7 @@ fn list_devices() {
                 zone.index,
                 zone.name,
                 zone.led_count,
-                if zone.resizable { ", Laenge einstellbar" } else { "" }
+                if zone.resizable { ", Länge einstellbar" } else { "" }
             );
         }
     }

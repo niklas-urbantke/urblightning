@@ -387,7 +387,7 @@ impl ConfigPacket {
                 color_flags::USE_CUSTOM_COLOR,
             );
             let length = if synced { SYNC_MODE_STRIP_LIMIT } else { standalone_length };
-            packet.bytes[layout.led_count_offset.expect("Rainbow-Zone hat ein Laengenbyte")] = length as u8;
+            packet.bytes[layout.led_count_offset.expect("Rainbow-Zone hat ein Längenbyte")] = length as u8;
         }
 
         let onboard = MsiZone::Onboard.layout();
@@ -632,7 +632,7 @@ mod tests {
         let mut previous_end = 0;
         for zone in [MsiZone::Onboard, MsiZone::JRgb1, MsiZone::JRainbow1, MsiZone::JRainbow2] {
             let start = PerLedPacket::zone_start(zone);
-            assert_eq!(start, previous_end, "Luecke oder Ueberlappung bei {}", zone.label());
+            assert_eq!(start, previous_end, "Lücke oder Überlappung bei {}", zone.label());
             previous_end = start + PerLedPacket::zone_capacity(zone);
         }
         assert!(previous_end <= PER_LED_CAPACITY);

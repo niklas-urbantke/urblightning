@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn numbers_stay_within_their_bounds() {
-        let setting = DeviceSetting::number("dpi", "Aufloesung", 800, 200, 7200, 40);
+        let setting = DeviceSetting::number("dpi", "Auflösung", 800, 200, 7200, 40);
 
         assert_eq!(setting.clamp(100), 200);
         assert_eq!(setting.clamp(99999), 7200);
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn numbers_snap_to_the_step_the_device_can_show() {
-        let setting = DeviceSetting::number("dpi", "Aufloesung", 800, 200, 7200, 40);
+        let setting = DeviceSetting::number("dpi", "Auflösung", 800, 200, 7200, 40);
 
         assert_eq!(setting.clamp(810), 800);
         assert_eq!(setting.clamp(825), 840);

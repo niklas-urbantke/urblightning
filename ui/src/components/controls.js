@@ -192,8 +192,8 @@ function nearestIndex(palette, color) {
  */
 export function createDirectionToggle({ value, disabled = false, onChange }) {
   const options = [
-    { value: "forward", label: "Vorwaerts" },
-    { value: "backward", label: "Rueckwaerts" },
+    { value: "forward", label: "Vorwärts" },
+    { value: "backward", label: "Rückwärts" },
   ];
 
   const group = element("div", {

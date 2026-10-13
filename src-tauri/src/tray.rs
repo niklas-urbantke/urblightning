@@ -50,7 +50,7 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEve
             app.exit(0);
         }
 
-        other => tracing::debug!("Unbekannter Menueeintrag: {other}"),
+        other => tracing::debug!("Unbekannter Menüeintrag: {other}"),
     }
 }
 

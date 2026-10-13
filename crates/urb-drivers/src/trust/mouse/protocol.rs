@@ -64,7 +64,7 @@ pub fn assert_allowed(command: u8, payload_len: u16) {
     );
     assert!(
         ALLOWED_LENGTHS.contains(&payload_len),
-        "Laenge {payload_len} ist nicht freigegeben und darf nicht gesendet werden"
+        "Länge {payload_len} ist nicht freigegeben und darf nicht gesendet werden"
     );
 }
 

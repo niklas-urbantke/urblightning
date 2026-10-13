@@ -20,7 +20,7 @@ pub fn read<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
 
     serde_json::from_str(&raw)
         .map(Some)
-        .map_err(|err| Error::Config(format!("{} ist beschaedigt: {err}", path.display())))
+        .map_err(|err| Error::Config(format!("{} ist beschädigt: {err}", path.display())))
 }
 
 /// Schreibt eine JSON-Datei unteilbar und gut lesbar formatiert.

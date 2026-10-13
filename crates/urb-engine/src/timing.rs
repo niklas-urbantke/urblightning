@@ -93,7 +93,7 @@ mod tests {
         for step in 0..200 {
             let context = RenderContext::new(step as f32 * 0.37, 10);
             let phase = context.phase(&effect);
-            assert!((0.0..1.0).contains(&phase), "Phase {phase} ausserhalb des Bereichs");
+            assert!((0.0..1.0).contains(&phase), "Phase {phase} außerhalb des Bereichs");
         }
     }
 

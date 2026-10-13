@@ -37,7 +37,7 @@ export function createNotice() {
       element("div", { children: [element("p", { text: state.notice.text })] }),
       element("button", {
         className: "btn btn--ghost btn--sm",
-        text: "Schliessen",
+        text: "Schließen",
         attrs: { type: "button" },
         on: { click: () => actions.dismissNotice() },
       }),

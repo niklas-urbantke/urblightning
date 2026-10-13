@@ -175,6 +175,6 @@ fn translate_open_error(error: hidapi::HidError, path: &str) -> Error {
     if looks_like_permissions {
         Error::PermissionDenied { path: path.to_string() }
     } else {
-        Error::transport(format!("{path} liess sich nicht oeffnen: {message}"))
+        Error::transport(format!("{path} ließ sich nicht öffnen: {message}"))
     }
 }

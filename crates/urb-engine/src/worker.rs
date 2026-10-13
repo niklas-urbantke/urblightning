@@ -79,7 +79,7 @@ impl EngineHandle {
         let worker = std::thread::Builder::new()
             .name("urblightning-engine".to_string())
             .spawn(move || run(registry, receiver, worker_snapshot, frame_interval))
-            .expect("Faden fuer die Effektmaschine liess sich nicht starten");
+            .expect("Faden für die Effektmaschine ließ sich nicht starten");
 
         Self {
             commands: sender,
@@ -97,7 +97,7 @@ impl EngineHandle {
     pub fn send(&self, command: EngineCommand) -> Result<(), &'static str> {
         self.commands
             .send(command)
-            .map_err(|_| "Die Effektmaschine laeuft nicht mehr")
+            .map_err(|_| "Die Effektmaschine läuft nicht mehr")
     }
 
     pub fn apply_profile(&self, profile: Profile) -> Result<(), &'static str> {
@@ -131,7 +131,7 @@ fn run(
 
     publish(&snapshot, &engine, Vec::new());
     tracing::info!(
-        "Effektmaschine gestartet, {} Geraete, Bildabstand {} ms",
+        "Effektmaschine gestartet, {} Geräte, Bildabstand {} ms",
         engine.device_count(),
         frame_interval.as_millis()
     );
@@ -160,7 +160,7 @@ fn run(
     }
 
     engine.shutdown();
-    tracing::info!("Effektmaschine beendet, Geraete freigegeben");
+    tracing::info!("Effektmaschine beendet, Geräte freigegeben");
 }
 
 /// Fuehrt einen einzelnen Auftrag aus.

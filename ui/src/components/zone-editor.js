@@ -33,7 +33,7 @@ export function createZoneEditor() {
 
   function render(state) {
     if (state.loading) {
-      replaceChildren(root, placeholder("search", "Einen Moment", "Geraete werden gesucht."));
+      replaceChildren(root, placeholder("search", "Einen Moment", "Geräte werden gesucht."));
       return;
     }
 
@@ -45,8 +45,8 @@ export function createZoneEditor() {
         root,
         placeholder(
           "sliders",
-          "Nichts ausgewaehlt",
-          "Links eine Zone waehlen oder oben alle Geraete gemeinsam schalten.",
+          "Nichts ausgewählt",
+          "Links eine Zone wählen oder oben alle Geräte gemeinsam schalten.",
         ),
       );
       return;
@@ -54,7 +54,7 @@ export function createZoneEditor() {
     if (!effect) {
       replaceChildren(
         root,
-        placeholder("sliders", "Nichts eingestellt", "Fuer diese Zone ist noch nichts hinterlegt."),
+        placeholder("sliders", "Nichts eingestellt", "Für diese Zone ist noch nichts hinterlegt."),
       );
       return;
     }
@@ -100,10 +100,10 @@ function placeholder(symbol, title, text) {
 }
 
 function createHeading(synced, device, zone) {
-  const title = synced ? "Alle Geraete" : `${device?.name ?? ""} · ${zone?.name ?? ""}`;
+  const title = synced ? "Alle Geräte" : `${device?.name ?? ""} · ${zone?.name ?? ""}`;
   const subtitle = synced
-    ? "Der Effekt gilt fuer jede Zone jedes ansteuerbaren Geraets."
-    : "Der Effekt gilt nur fuer diese Zone.";
+    ? "Der Effekt gilt für jede Zone jedes ansteuerbaren Geräts."
+    : "Der Effekt gilt nur für diese Zone.";
 
   return element("div", {
     className: "editor__header",
@@ -179,7 +179,7 @@ function createColorSection(effect, device) {
     restricted
       ? element("p", {
           className: "help",
-          text: "Dieses Geraet speichert zu einem Firmware-Effekt nur einen Platz aus einer festen Farbliste. Freie Farben gibt es bei Effekten, die urblightning selbst rechnet.",
+          text: "Dieses Gerät speichert zu einem Firmware-Effekt nur einen Platz aus einer festen Farbliste. Freie Farben gibt es bei Effekten, die urblightning selbst rechnet.",
         })
       : null,
     ...fields,
@@ -211,10 +211,10 @@ function createSliderSection(effect) {
 }
 
 function createLengthSection(device, zone) {
-  return section("Streifenlaenge", [
+  return section("Streifenlänge", [
     element("p", {
       className: "help",
-      text: "Die Hardware kann die Laenge nicht messen. Ein zu kleiner Wert laesst das Ende dunkel, ein zu grosser laesst den Effekt zu langsam wirken.",
+      text: "Die Hardware kann die Länge nicht messen. Ein zu kleiner Wert lässt das Ende dunkel, ein zu großer lässt den Effekt zu langsam wirken.",
     }),
     createNumberField({
       label: "LEDs am Anschluss",
@@ -232,21 +232,21 @@ function createPersistSection(device) {
     [
       element("p", {
         className: "help",
-        text: "Uebernimmt die aktuellen Einstellungen in den Speicher des Geraets, sodass sie auch ohne urblightning gelten. Nur sparsam verwenden: der Speicher haelt eine begrenzte Zahl von Schreibvorgaengen aus.",
+        text: "Übernimmt die aktuellen Einstellungen in den Speicher des Geräts, sodass sie auch ohne urblightning gelten. Nur sparsam verwenden: der Speicher hält eine begrenzte Zahl von Schreibvorgängen aus.",
       }),
       element("button", {
         className: "btn btn--secondary",
         attrs: { type: "button" },
         on: {
           click: () => {
-            if (window.confirm("Einstellungen dauerhaft in das Geraet schreiben?")) {
+            if (window.confirm("Einstellungen dauerhaft in das Gerät schreiben?")) {
               actions.persistDevice(device.id);
             }
           },
         },
         children: [
           icon("save", { size: "sm" }),
-          element("span", { text: "In das Geraet schreiben" }),
+          element("span", { text: "In das Gerät schreiben" }),
         ],
       }),
     ],

@@ -6,13 +6,13 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("Geraet {0} ist nicht angeschlossen")]
+    #[error("Gerät {0} ist nicht angeschlossen")]
     DeviceNotFound(DeviceId),
 
-    #[error("Geraet {device} hat keine Zone mit Index {zone}")]
+    #[error("Gerät {device} hat keine Zone mit Index {zone}")]
     ZoneNotFound { device: DeviceId, zone: usize },
 
-    #[error("Geraet {device} unterstuetzt das nicht: {detail}")]
+    #[error("Gerät {device} unterstützt das nicht: {detail}")]
     Unsupported { device: DeviceId, detail: String },
 
     #[error("Zugriff auf {path} verweigert. Sind die udev-Regeln installiert?")]

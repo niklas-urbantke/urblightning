@@ -24,7 +24,7 @@ export function createDeviceSettings(device) {
   // Nach Gruppe buendeln, Reihenfolge des Treibers beibehalten
   const groups = new Map();
   for (const setting of settings) {
-    const name = setting.group ?? "Geraet";
+    const name = setting.group ?? "Gerät";
     if (!groups.has(name)) {
       groups.set(name, []);
     }

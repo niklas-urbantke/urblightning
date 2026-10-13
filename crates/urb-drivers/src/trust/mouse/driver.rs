@@ -318,7 +318,7 @@ impl RgbDevice for YbarMouse {
             self.block.set_polling_rate(index as u8);
         } else if let Some(stage) = key.strip_prefix(keys::DPI_STAGE_PREFIX) {
             let stage: usize = stage.parse().map_err(|_| {
-                Error::unsupported(&self.info.id, format!("Ungueltige Stufe in {key}"))
+                Error::unsupported(&self.info.id, format!("Ungültige Stufe in {key}"))
             })?;
             if stage >= OFFERED_DPI_STAGES {
                 return Err(Error::unsupported(
@@ -357,7 +357,7 @@ impl RgbDevice for YbarMouse {
         if enabled {
             return Err(Error::unsupported(
                 &self.info.id,
-                "Die Maus kennt keinen Direktmodus, jedes Bild waere ein Schreibvorgang im Dauerspeicher",
+                "Die Maus kennt keinen Direktmodus, jedes Bild wäre ein Schreibvorgang im Dauerspeicher",
             ));
         }
         Ok(())
@@ -413,9 +413,9 @@ fn build_device_info(index: usize) -> DeviceInfo {
         },
         note: Some(
             concat!(
-                "Die Maus gibt ihren Zustand nicht heraus und nimmt Aenderungen nur als ganzes ",
-                "Profil entgegen. urblightning fuehrt es deshalb selbst, samt DPI-Stufen und ",
-                "Abfragerate. Jede Aenderung landet im Dauerspeicher, sie wird darum erst nach ",
+                "Die Maus gibt ihren Zustand nicht heraus und nimmt Änderungen nur als ganzes ",
+                "Profil entgegen. urblightning führt es deshalb selbst, samt DPI-Stufen und ",
+                "Abfragerate. Jede Änderung landet im Dauerspeicher, sie wird darum erst nach ",
                 "einer kurzen Pause geschrieben und nicht bei jeder Reglerbewegung."
             )
             .to_string(),

@@ -43,12 +43,12 @@ fn main() {
     let context = match ProbeContext::new() {
         Ok(context) => context,
         Err(err) => {
-            eprintln!("hidapi liess sich nicht starten: {err}");
+            eprintln!("hidapi ließ sich nicht starten: {err}");
             std::process::exit(1);
         }
     };
 
-    println!("Nur-Lese-Abzug der Trust-Geraete");
+    println!("Nur-Lese-Abzug der Trust-Geräte");
     println!("Es wird nichts geschrieben.");
     println!();
 
@@ -69,7 +69,7 @@ fn main() {
             .collect();
 
         if opened.is_empty() {
-            println!("  Nicht gefunden oder nicht zugaenglich.");
+            println!("  Nicht gefunden oder nicht zugänglich.");
             println!();
             continue;
         }
@@ -83,12 +83,12 @@ fn main() {
         println!();
     }
 
-    println!("Naechster Schritt: docs/protokolle/trust-peripherie.html");
+    println!("Nächster Schritt: docs/protokolle/trust-peripherie.html");
 }
 
 fn dump_report(transport: &HidTransport, report_id: u8, length: usize, prefix: Option<&str>) {
     println!();
-    println!("  Report 0x{report_id:02x}, erwartete Laenge {length}");
+    println!("  Report 0x{report_id:02x}, erwartete Länge {length}");
 
     match read_report(transport, report_id, length) {
         Ok(dump) => {

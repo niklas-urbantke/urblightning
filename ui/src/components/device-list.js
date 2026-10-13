@@ -38,7 +38,7 @@ export function createDeviceList() {
 
     replaceChildren(
       root,
-      element("h2", { className: "section-label", text: "Geraete" }),
+      element("h2", { className: "section-label", text: "Geräte" }),
       ...state.devices.map((device) => createDeviceCard(device, state)),
     );
   }
@@ -62,7 +62,7 @@ function createEmptyState() {
     className: "empty",
     children: [
       element("span", { className: "empty__icon", children: [icon("search", { size: "lg" })] }),
-      element("p", { className: "empty__title", text: "Kein Geraet gefunden" }),
+      element("p", { className: "empty__title", text: "Kein Gerät gefunden" }),
       element("p", {
         text: "Fehlen die Berechtigungen, hilft einmalig: sudo packaging/udev/install.sh",
       }),

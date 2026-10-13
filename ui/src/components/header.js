@@ -48,7 +48,7 @@ function createProfileGroup(state, active) {
       },
     },
     children: [
-      element("option", { text: "Profil waehlen", attrs: { value: "" } }),
+      element("option", { text: "Profil wählen", attrs: { value: "" } }),
       ...state.profileNames.map((name) =>
         element("option", {
           text: name,
@@ -70,12 +70,12 @@ function createProfileGroup(state, active) {
     attrs: {
       type: "button",
       disabled: !active || null,
-      title: active ? `Profil ${active} loeschen` : "Kein Profil gewaehlt",
-      "aria-label": "Profil loeschen",
+      title: active ? `Profil ${active} löschen` : "Kein Profil gewählt",
+      "aria-label": "Profil löschen",
     },
     on: {
       click: () => {
-        if (active && window.confirm(`Profil ${active} wirklich loeschen?`)) {
+        if (active && window.confirm(`Profil ${active} wirklich löschen?`)) {
           actions.deleteProfile(active);
         }
       },
@@ -121,7 +121,7 @@ function createSyncSwitch(state) {
 function createBlackoutButton() {
   return element("button", {
     className: "btn btn--danger",
-    attrs: { type: "button", title: "Beleuchtung aller Geraete ausschalten" },
+    attrs: { type: "button", title: "Beleuchtung aller Geräte ausschalten" },
     on: { click: () => actions.blackout() },
     children: [icon("power", { size: "sm" }), element("span", { text: "Alles aus" })],
   });

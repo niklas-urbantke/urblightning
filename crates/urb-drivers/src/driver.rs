@@ -111,7 +111,7 @@ pub struct ProbeContext {
 impl ProbeContext {
     pub fn new() -> Result<Self> {
         let hid = hidapi::HidApi::new()
-            .map_err(|err| urb_core::Error::transport(format!("hidapi nicht verfuegbar: {err}")))?;
+            .map_err(|err| urb_core::Error::transport(format!("hidapi nicht verfügbar: {err}")))?;
         Ok(Self { hid })
     }
 }

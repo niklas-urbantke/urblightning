@@ -66,7 +66,7 @@ impl ConfigStore {
             match json_file::read::<Profile>(&path) {
                 Ok(Some(profile)) => names.push(profile.name),
                 Ok(None) => {}
-                Err(err) => tracing::warn!("Profil {} uebersprungen: {err}", path.display()),
+                Err(err) => tracing::warn!("Profil {} übersprungen: {err}", path.display()),
             }
         }
 

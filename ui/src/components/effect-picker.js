@@ -42,7 +42,7 @@ export function createEffectPicker({ selected, hardwareEffects, onSelect }) {
           }),
           element("p", {
             className: "help",
-            text: "Ein Punkt bedeutet: Das Geraet rechnet den Effekt selbst und behaelt ihn, wenn urblightning beendet wird.",
+            text: "Ein Punkt bedeutet: Das Gerät rechnet den Effekt selbst und behält ihn, wenn urblightning beendet wird.",
           }),
         ],
       }),
@@ -59,7 +59,7 @@ function createOption(effect, selected, hardwareEffects, onSelect) {
     attrs: {
       type: "button",
       "aria-pressed": isSelected ? "true" : "false",
-      title: inFirmware ? "Laeuft im Geraet" : "Wird von urblightning gerechnet",
+      title: inFirmware ? "Läuft im Gerät" : "Wird von urblightning gerechnet",
     },
     on: { click: () => onSelect(effect.kind) },
     children: [

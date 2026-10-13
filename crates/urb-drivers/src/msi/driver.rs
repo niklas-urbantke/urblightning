@@ -57,7 +57,7 @@ impl DriverFactory for MysticLightFactory {
 
                 match MysticLightDevice::open(transport, *product_id, model, index) {
                     Ok(device) => devices.push(Box::new(device)),
-                    Err(err) => tracing::warn!("Mystic Light uebersprungen: {err}"),
+                    Err(err) => tracing::warn!("Mystic Light übersprungen: {err}"),
                 }
             }
         }
@@ -94,10 +94,10 @@ impl MysticLightDevice {
             }
             Some(version) if version > 0 => {
                 return Err(Error::transport(format!(
-                    "{model}: Firmware-Version {version} ist zu alt, benoetigt wird mindestens {MINIMUM_FIRMWARE}"
+                    "{model}: Firmware-Version {version} ist zu alt, benötigt wird mindestens {MINIMUM_FIRMWARE}"
                 )));
             }
-            _ => tracing::debug!("{model}: Firmware-Version nicht auslesbar, wird uebergangen"),
+            _ => tracing::debug!("{model}: Firmware-Version nicht auslesbar, wird übergangen"),
         }
 
         let info = build_device_info(product_id, model, index, &current);
@@ -192,7 +192,7 @@ impl RgbDevice for MysticLightDevice {
         if !zone.is_addressable() {
             return Err(Error::unsupported(
                 &self.info.id,
-                format!("{} hat eine feste Bestueckung", zone.label()),
+                format!("{} hat eine feste Bestückung", zone.label()),
             ));
         }
 
@@ -247,7 +247,7 @@ impl RgbDevice for MysticLightDevice {
         if self.direct_mode {
             return Err(Error::unsupported(
                 &self.info.id,
-                "Im Direktmodus gibt es nichts, was das Board dauerhaft behalten koennte",
+                "Im Direktmodus gibt es nichts, was das Board dauerhaft behalten könnte",
             ));
         }
         self.write_config(true)
@@ -271,7 +271,7 @@ fn read_config(transport: &HidTransport) -> Result<ConfigPacket> {
     let read = transport.get_feature_report(&mut buffer)?;
     if read < CONFIG_LEN {
         return Err(Error::transport(format!(
-            "Unerwartete Paketlaenge {read}, erwartet werden {CONFIG_LEN} Bytes"
+            "Unerwartete Paketlänge {read}, erwartet werden {CONFIG_LEN} Bytes"
         )));
     }
 

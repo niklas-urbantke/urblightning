@@ -23,7 +23,7 @@ pub fn boot() -> Result<AppState> {
     if registry.is_empty() {
         // Kein Grund abzubrechen: die Oberflaeche erklaert den Fall besser als
         // ein Programm, das wortlos nicht startet
-        tracing::warn!("Kein Geraet gefunden. Fehlen die udev-Regeln?");
+        tracing::warn!("Kein Gerät gefunden. Fehlen die udev-Regeln?");
     }
 
     let engine = EngineHandle::start(registry, settings.frame_interval());

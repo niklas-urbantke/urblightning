@@ -88,7 +88,7 @@ impl DriverFactory for TrustKeyboardFactory {
                 match opened {
                     Ok(transport) => match ZoraKeyboard::open(transport, *product_id, model, index) {
                         Ok(device) => devices.push(Box::new(device)),
-                        Err(err) => tracing::warn!("{model} uebersprungen: {err}"),
+                        Err(err) => tracing::warn!("{model} übersprungen: {err}"),
                     },
                     Err(err) => tracing::warn!("{model} nicht erreichbar: {err}"),
                 }
@@ -210,7 +210,7 @@ impl RgbDevice for ZoraKeyboard {
         if self.direct_mode {
             return Err(Error::unsupported(
                 &self.info.id,
-                "Im Direktmodus gibt es keinen Firmware-Effekt, den das Geraet behalten koennte",
+                "Im Direktmodus gibt es keinen Firmware-Effekt, den das Gerät behalten könnte",
             ));
         }
 
@@ -250,13 +250,13 @@ fn confirm_firmware(transport: &HidTransport, model: &str) -> Result<()> {
         }
 
         if let Some(ack) = parse_ack(&report[..read]) {
-            tracing::debug!("{model} bestaetigt Kommando 0x{:02x}", ack.command);
+            tracing::debug!("{model} bestätigt Kommando 0x{:02x}", ack.command);
             return Ok(());
         }
     }
 
     Err(Error::transport(format!(
-        "{model}: keine Bestaetigung erhalten, vermutlich eine andere Firmware"
+        "{model}: keine Bestätigung erhalten, vermutlich eine andere Firmware"
     )))
 }
 
@@ -296,9 +296,9 @@ fn build_device_info(product_id: u16, model: &str, index: usize) -> DeviceInfo {
             concat!(
                 "Firmware-Effekte kennen nur sieben feste Farben, eine freie Wahl wird gerundet. ",
                 "Freie Farben gibt es im Direktmodus, der aber eine laufende Anwendung braucht ",
-                "und wegen der Geschwindigkeit des Anschlusses auf etwa fuenfzehn Bilder je ",
+                "und wegen der Geschwindigkeit des Anschlusses auf etwa fünfzehn Bilder je ",
                 "Sekunde begrenzt ist. Die Tastatur gibt ihren Zustand nicht heraus, deshalb ",
-                "setzt ein Schreibvorgang die Sperre der Windows-Taste zurueck."
+                "setzt ein Schreibvorgang die Sperre der Windows-Taste zurück."
             )
             .to_string(),
         ),

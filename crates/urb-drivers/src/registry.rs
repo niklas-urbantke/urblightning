@@ -35,7 +35,7 @@ impl DeviceRegistry {
 
         for factory in factories() {
             let found = factory.probe(&context);
-            tracing::info!("Treiber {} hat {} Geraete gefunden", factory.name(), found.len());
+            tracing::info!("Treiber {} hat {} Geräte gefunden", factory.name(), found.len());
             devices.extend(found);
         }
 
@@ -90,7 +90,7 @@ impl DeviceRegistry {
     pub fn release_all(&mut self) {
         for device in &mut self.devices {
             if let Err(err) = device.release() {
-                tracing::warn!("{} liess sich nicht freigeben: {err}", device.info().id);
+                tracing::warn!("{} ließ sich nicht freigeben: {err}", device.info().id);
             }
         }
     }
