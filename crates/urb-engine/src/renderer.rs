@@ -16,6 +16,7 @@ pub fn render(effect: &EffectSettings, context: &RenderContext, frame: &mut Zone
         EffectKind::Static => frame.fill(uniform::solid(effect)),
         EffectKind::Breathing => frame.fill(uniform::breathing(effect, context)),
         EffectKind::ColorCycle => frame.fill(uniform::color_cycle(effect, context)),
+        EffectKind::ColorBreathing => frame.fill(uniform::color_breathing(effect, context)),
         EffectKind::Flash => frame.fill(uniform::flash(effect, context)),
         EffectKind::Rainbow => spatial::rainbow(effect, context, frame),
         EffectKind::Wave => spatial::wave(effect, context, frame),

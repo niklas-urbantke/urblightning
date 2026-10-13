@@ -30,6 +30,9 @@ urb-engine = { workspace = true }
 
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
+# Abmelden und Herunterfahren beenden die Anwendung mit einem Signal. Ohne
+# Behandlung bricht sie sofort ab, ohne die Geraete freizugeben.
+signal-hook = "0.3"
 serde = { workspace = true }
 serde_json = { workspace = true }
 parking_lot = { workspace = true }

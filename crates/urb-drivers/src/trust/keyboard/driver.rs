@@ -289,6 +289,9 @@ fn build_device_info(product_id: u16, model: &str, index: usize) -> DeviceInfo {
             hardware_brightness: true,
             hardware_speed: true,
             persistent: true,
+            // Gesichert wird nur auf Anweisung, sonst schreibt der Treiber fluechtig
+            always_persistent: false,
+            self_colored_effects: Vec::new(),
             min_frame_interval_ms: MIN_FRAME_INTERVAL_MS,
             firmware_palette: Some(PALETTE.to_vec()),
         },

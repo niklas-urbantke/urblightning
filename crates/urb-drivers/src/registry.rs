@@ -4,10 +4,11 @@
 //! andere, von der Erkennung bis zur Oberflaeche, arbeitet danach ohne
 //! Aenderung mit ihm weiter.
 
-use urb_core::{DeviceId, DeviceInfo, Error, Result};
+use urb_core::{DeviceId, DeviceInfo, EffectSettings, Error, Result};
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
 use crate::msi::MysticLightFactory;
+use crate::sharkoon::SharkoonMouseFactory;
 use crate::trust::{TrustKeyboardFactory, TrustMouseFactory};
 
 /// Alle mitgelieferten Treiber.
@@ -19,6 +20,7 @@ pub fn factories() -> Vec<Box<dyn DriverFactory>> {
         Box::new(MysticLightFactory),
         Box::new(TrustKeyboardFactory),
         Box::new(TrustMouseFactory),
+        Box::new(SharkoonMouseFactory),
     ]
 }
 
@@ -64,6 +66,22 @@ impl DeviceRegistry {
     /// Beschreibung aller Geraete, wie die Oberflaeche sie braucht.
     pub fn infos(&self) -> Vec<DeviceInfo> {
         self.devices.iter().map(|device| device.info().clone()).collect()
+    }
+
+    /// Was die Geraete beim Oeffnen selbst ueber ihren Zustand verraten haben,
+    /// je Geraet und Zone.
+    pub fn current_effects(&self) -> Vec<(DeviceId, usize, EffectSettings)> {
+        self.devices
+            .iter()
+            .flat_map(|device| {
+                let info = device.info();
+                info.zones.iter().filter_map(move |zone| {
+                    device
+                        .current_effect(zone.index)
+                        .map(|effect| (info.id.clone(), zone.index, effect))
+                })
+            })
+            .collect()
     }
 
     pub fn get(&self, id: &DeviceId) -> Result<&dyn RgbDevice> {

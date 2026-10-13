@@ -132,6 +132,19 @@ pub struct Capabilities {
     pub hardware_speed: bool,
     /// Einstellungen ueberleben einen Stromausfall, weil sie im Flash landen.
     pub persistent: bool,
+    /// Jeder Schreibvorgang landet ohnehin im Dauerspeicher, einen fluechtigen
+    /// Weg gibt es nicht. Ein eigenes Sichern waere dann sinnlos, die
+    /// Oberflaeche bietet es nicht an. So bei beiden Maeusen.
+    #[serde(default)]
+    pub always_persistent: bool,
+    /// Firmware-Effekte, die ihre Farben selbst erzeugen und die Auswahl
+    /// uebergehen, obwohl der Effekt sonst Farben verwendet.
+    ///
+    /// Bei der Sharkoon-Maus laeuft das Lauflicht hinter der Welle durch alle
+    /// Farben. Die Oberflaeche zeigt fuer solche Effekte keine Farbauswahl,
+    /// statt Felder anzubieten, die nichts bewirken.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub self_colored_effects: Vec<EffectKind>,
     /// Kuerzester sinnvoller Abstand zwischen zwei Frames im Direktmodus.
     pub min_frame_interval_ms: u32,
     /// Feste Farbauswahl der Firmware, falls sie keine freien Farbwerte annimmt.
@@ -155,6 +168,8 @@ impl Default for Capabilities {
             hardware_brightness: false,
             hardware_speed: false,
             persistent: false,
+            always_persistent: false,
+            self_colored_effects: Vec::new(),
             min_frame_interval_ms: 33,
             firmware_palette: None,
         }

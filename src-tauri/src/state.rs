@@ -31,6 +31,11 @@ impl AppState {
         }
     }
 
+    /// Gibt alle Geraete frei. Wird beim Beenden gerufen, auf jedem Weg.
+    pub fn shutdown(&self) {
+        self.engine.shutdown();
+    }
+
     pub fn store(&self) -> &ConfigStore {
         &self.store
     }
@@ -52,6 +57,28 @@ impl AppState {
         self.store.save_settings(&normalized)?;
         *self.settings.lock() = normalized;
         Ok(())
+    }
+
+    /// Uebernimmt am Geraet selbst umgestellte Effekte in das Arbeitsprofil.
+    ///
+    /// Geschrieben wird dabei nichts, das Geraet zeigt den Zustand ja bereits.
+    /// Steht der Schalter fuer alle Geraete, bleibt das Profil unberuehrt: dort
+    /// gilt ein gemeinsamer Effekt, den eine einzelne Maus nicht umstellen soll.
+    ///
+    /// Gibt zurueck, ob sich das Arbeitsprofil geaendert hat.
+    pub fn absorb_external_changes(&self) -> bool {
+        let changes = self.engine.take_external_changes();
+        if changes.is_empty() {
+            return false;
+        }
+        let mut working = self.working.lock();
+        if working.global_effect.is_some() {
+            return false;
+        }
+        for (device, zone, effect) in changes {
+            working.set_effect(device, zone, effect);
+        }
+        true
     }
 
     /// Ersetzt das Arbeitsprofil und schreibt es auf die Hardware.

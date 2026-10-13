@@ -15,6 +15,7 @@
 pub mod driver;
 pub mod msi;
 pub mod registry;
+pub mod sharkoon;
 pub mod transport;
 pub mod trust;
 

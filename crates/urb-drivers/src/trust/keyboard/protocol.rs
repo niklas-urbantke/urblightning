@@ -145,6 +145,8 @@ pub fn firmware_effect(kind: EffectKind) -> Option<FirmwareEffect> {
         EffectKind::Wave => Some(FirmwareEffect::NeonStream),
         EffectKind::Flash => Some(FirmwareEffect::FlashAway),
         EffectKind::Twinkle => Some(FirmwareEffect::TwinklingStars),
+        // Kennt die Firmware nicht, rechnet urblightning im Direktmodus
+        EffectKind::ColorBreathing => None,
     }
 }
 

@@ -24,6 +24,11 @@ pub enum EffectKind {
     Breathing,
     /// Ganze Zone wechselt gemeinsam durch den Farbkreis.
     ColorCycle,
+    /// Atmen, mit jedem Atemzug in einer anderen Farbe.
+    ///
+    /// Einer der vier Modi, die die Taste an der Sharkoon-Maus durchschaltet.
+    /// Ohne ihn blieb die Oberflaeche dort beim vorigen Effekt stehen.
+    ColorBreathing,
     /// Farbkreis raeumlich ueber die LEDs verteilt, wandert.
     Rainbow,
     /// Farbverlauf zwischen den gewaehlten Farben, wandert.
@@ -36,24 +41,30 @@ pub enum EffectKind {
 
 impl EffectKind {
     /// Alle Effekte in der Reihenfolge, in der die Oberflaeche sie anbietet.
-    pub const ALL: [EffectKind; 8] = [
+    pub const ALL: [EffectKind; 9] = [
         EffectKind::Off,
         EffectKind::Static,
         EffectKind::Breathing,
         EffectKind::ColorCycle,
-        EffectKind::Rainbow,
+        EffectKind::ColorBreathing,
+        // Welle vor Regenbogen, in derselben Reihenfolge, in der die Taste der
+        // Sharkoon-Maus ihre Modi durchschaltet
         EffectKind::Wave,
+        EffectKind::Rainbow,
         EffectKind::Flash,
         EffectKind::Twinkle,
     ];
 
     /// Anzahl Farben, die der Effekt sinnvoll verwertet.
     ///
-    /// `Rainbow` und `ColorCycle` durchlaufen den kompletten Farbkreis und
-    /// ignorieren die Farbauswahl deshalb vollstaendig.
+    /// `Rainbow`, `ColorCycle` und `ColorBreathing` durchlaufen den kompletten
+    /// Farbkreis und ignorieren die Farbauswahl deshalb vollstaendig.
     pub fn color_slots(self) -> usize {
         match self {
-            EffectKind::Off | EffectKind::ColorCycle | EffectKind::Rainbow => 0,
+            EffectKind::Off
+            | EffectKind::ColorCycle
+            | EffectKind::ColorBreathing
+            | EffectKind::Rainbow => 0,
             EffectKind::Static | EffectKind::Breathing | EffectKind::Flash | EffectKind::Twinkle => 1,
             EffectKind::Wave => 2,
         }
@@ -77,6 +88,7 @@ impl EffectKind {
             EffectKind::Static => "Statisch",
             EffectKind::Breathing => "Atmen",
             EffectKind::ColorCycle => "Farbwechsel",
+            EffectKind::ColorBreathing => "Farbatmen",
             EffectKind::Rainbow => "Regenbogen",
             EffectKind::Wave => "Welle",
             EffectKind::Flash => "Blitz",

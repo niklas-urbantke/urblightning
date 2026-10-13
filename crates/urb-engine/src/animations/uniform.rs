@@ -29,6 +29,20 @@ pub fn color_cycle(effect: &EffectSettings, context: &RenderContext) -> Rgb {
     Hsv::from_hue(hue).to_rgb().scaled(effect.brightness)
 }
 
+/// Atmen, mit jedem Atemzug eine andere Farbe.
+///
+/// Die Farbe springt im dunklen Moment zwischen zwei Atemzuegen weiter, um ein
+/// Sechstel des Farbkreises. Damit kommen die Grundfarben und ihre Mischungen
+/// der Reihe nach dran, wie bei der Firmware der Sharkoon-Maus.
+pub fn color_breathing(effect: &EffectSettings, context: &RenderContext) -> Rgb {
+    const HUE_STEP: f32 = 60.0;
+
+    let envelope = breathing_envelope(context.phase(effect));
+    let breaths = (context.elapsed_seconds * crate::timing::frequency(effect.speed)).floor();
+    let hue = (breaths * HUE_STEP).rem_euclid(360.0);
+    Hsv::from_hue(hue).to_rgb().scaled(effect.brightness * envelope)
+}
+
 /// Kurze, harte Blitze.
 ///
 /// Der Anteil der Leuchtdauer ist bewusst klein. Ein Blitz, der laenger an als
@@ -94,6 +108,19 @@ mod tests {
         // Ein Drittel eines Durchlaufs entspricht 120 Grad im Farbkreis
         let third = 1.0 / crate::timing::frequency(1.0) / 3.0;
         assert_eq!(color_cycle(&effect, &RenderContext::new(third, 1)), Rgb::new(0, 255, 0));
+    }
+
+    #[test]
+    fn colour_breathing_changes_colour_between_breaths() {
+        let effect = red();
+        let period = 1.0 / crate::timing::frequency(1.0);
+        // Mitten im ersten und mitten im zweiten Atemzug
+        let first = color_breathing(&effect, &RenderContext::new(period * 0.5, 1));
+        let second = color_breathing(&effect, &RenderContext::new(period * 1.5, 1));
+
+        assert_ne!(first, Rgb::BLACK);
+        assert_ne!(second, Rgb::BLACK);
+        assert_ne!(first, second);
     }
 
     #[test]

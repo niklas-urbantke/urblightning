@@ -45,6 +45,24 @@ pub trait RgbDevice: Send {
         Ok(())
     }
 
+    /// Der Effekt, den das Geraet gerade selbst zeigt, soweit es ihn verraet.
+    ///
+    /// Wird beim Start gelesen, damit die Oberflaeche den echten Zustand zeigt
+    /// statt einer Voreinstellung. Die meisten Geraete geben ihren Zustand
+    /// nicht heraus, die Voreinstellung meldet deshalb nichts.
+    fn current_effect(&self, _zone_index: usize) -> Option<EffectSettings> {
+        None
+    }
+
+    /// Effekte, die am Geraet selbst umgestellt wurden, seit zuletzt gefragt
+    /// wurde, etwa ueber eine Taste. Je Zone der neue Zustand.
+    ///
+    /// Wird regelmaessig nach [`RgbDevice::flush`] abgeholt. Geraete, die ihren
+    /// Zustand nicht herausgeben, melden nie etwas.
+    fn take_external_changes(&mut self) -> Vec<(usize, EffectSettings)> {
+        Vec::new()
+    }
+
     /// Schreibt fertige Farbwerte fuer alle Zonen des Geraets.
     fn write_frame(&mut self, frame: &DeviceFrame) -> Result<()>;
 

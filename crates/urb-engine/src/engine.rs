@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use urb_core::{DeviceFrame, DeviceId, DeviceInfo, Error, Profile, ZoneFrame};
+use urb_core::{DeviceFrame, DeviceId, DeviceInfo, EffectSettings, Error, Profile, ZoneFrame};
 use urb_drivers::DeviceRegistry;
 
 use crate::planner::{plan, DevicePlan, RenderMode};
@@ -208,6 +208,18 @@ impl LightingEngine {
             }
         }
         failures
+    }
+
+    /// Sammelt ein, was an den Geraeten selbst umgestellt wurde.
+    pub fn take_external_changes(&mut self) -> Vec<(DeviceId, usize, EffectSettings)> {
+        let mut changes = Vec::new();
+        for device in self.registry.iter_mut() {
+            let id = device.info().id.clone();
+            for (zone, effect) in device.take_external_changes() {
+                changes.push((id.clone(), zone, effect));
+            }
+        }
+        changes
     }
 
     /// Uebernimmt die aktuellen Einstellungen eines Geraets in seinen Flash-Speicher.

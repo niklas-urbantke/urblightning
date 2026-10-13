@@ -15,7 +15,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use urb_core::{DeviceId, DeviceInfo, Profile};
+use urb_core::{DeviceId, DeviceInfo, EffectSettings, Profile};
 use urb_drivers::DeviceRegistry;
 
 use crate::engine::{DeviceFailure, LightingEngine};
@@ -23,8 +23,12 @@ use crate::engine::{DeviceFailure, LightingEngine};
 /// Wartezeit, wenn kein bewegter Effekt laeuft.
 ///
 /// Nicht unendlich, damit die Schleife auch ohne Nachricht regelmaessig
-/// aufwacht und ein Beenden zuverlaessig bemerkt.
-const IDLE_TIMEOUT: Duration = Duration::from_millis(500);
+/// aufwacht und ein Beenden zuverlaessig bemerkt. Kurz genug, dass ein Druck
+/// auf eine Taste am Geraet ohne merkliche Verzoegerung beantwortet wird: die
+/// Sharkoon-Maus meldet ihn, und in der erweiterten Tastenrunde schreibt
+/// urblightning den naechsten Modus. Jedes Aufwachen kostet nur einen
+/// nicht blockierenden Lesezugriff je Geraet.
+const IDLE_TIMEOUT: Duration = Duration::from_millis(100);
 
 /// Wie viele Nachrichten in der Warteschlange stehen duerfen.
 ///
@@ -57,13 +61,21 @@ pub struct EngineSnapshot {
     pub devices: Vec<DeviceInfo>,
     /// Geraete, bei denen der letzte Auftrag fehlgeschlagen ist.
     pub failures: Vec<DeviceFailure>,
+    /// Am Geraet selbst umgestellte Effekte, die noch niemand abgeholt hat.
+    ///
+    /// Bleibt beim Veroeffentlichen erhalten und wird erst durch
+    /// [`EngineHandle::take_external_changes`] geleert, damit keine Meldung
+    /// zwischen zwei Abholungen verlorengeht.
+    pub external_changes: Vec<(DeviceId, usize, EffectSettings)>,
 }
 
 /// Griff auf die laufende Effektmaschine.
 pub struct EngineHandle {
     commands: SyncSender<EngineCommand>,
     snapshot: Arc<Mutex<EngineSnapshot>>,
-    worker: Option<JoinHandle<()>>,
+    /// Im Mutex, damit [`EngineHandle::shutdown`] ohne Besitz auskommt: die
+    /// Anwendungsschale haelt den Griff in ihrem geteilten Zustand.
+    worker: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl EngineHandle {
@@ -84,7 +96,7 @@ impl EngineHandle {
         Self {
             commands: sender,
             snapshot,
-            worker: Some(worker),
+            worker: Mutex::new(Some(worker)),
         }
     }
 
@@ -100,20 +112,35 @@ impl EngineHandle {
             .map_err(|_| "Die Effektmaschine läuft nicht mehr")
     }
 
+    /// Holt die am Geraet selbst umgestellten Effekte ab.
+    pub fn take_external_changes(&self) -> Vec<(DeviceId, usize, EffectSettings)> {
+        std::mem::take(&mut self.snapshot.lock().external_changes)
+    }
+
     pub fn apply_profile(&self, profile: Profile) -> Result<(), &'static str> {
         self.send(EngineCommand::ApplyProfile(Box::new(profile)))
     }
 }
 
+impl EngineHandle {
+    /// Faehrt die Maschine herunter und wartet, bis alle Geraete freigegeben
+    /// sind. Mehrfacher Aufruf schadet nicht.
+    ///
+    /// Der Faden gibt die Geraete frei, bevor er endet. Ohne das Warten
+    /// wuerde der Prozess unter Umstaenden verschwinden, waehrend die
+    /// Hardware noch im Direktmodus steht und damit dunkel bliebe.
+    pub fn shutdown(&self) {
+        let Some(worker) = self.worker.lock().take() else {
+            return;
+        };
+        let _ = self.commands.send(EngineCommand::Shutdown);
+        let _ = worker.join();
+    }
+}
+
 impl Drop for EngineHandle {
     fn drop(&mut self) {
-        // Der Faden gibt die Geraete frei, bevor er endet. Ohne das Warten
-        // wuerde der Prozess unter Umstaenden verschwinden, waehrend die
-        // Hardware noch im Direktmodus steht und damit dunkel bliebe.
-        let _ = self.commands.send(EngineCommand::Shutdown);
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
-        }
+        self.shutdown();
     }
 }
 
@@ -150,7 +177,11 @@ fn run(
                 // Geraete, die Aenderungen sammeln, bekommen hier die
                 // Gelegenheit, sie abzugeben
                 failures.extend(engine.flush());
-                if !failures.is_empty() {
+                let external = engine.take_external_changes();
+                if !external.is_empty() {
+                    snapshot.lock().external_changes.extend(external);
+                    publish(&snapshot, &engine, failures);
+                } else if !failures.is_empty() {
                     publish(&snapshot, &engine, failures);
                 }
             }
@@ -193,8 +224,7 @@ fn handle(engine: &mut LightingEngine, command: EngineCommand) -> Vec<DeviceFail
 }
 
 fn publish(snapshot: &Mutex<EngineSnapshot>, engine: &LightingEngine, failures: Vec<DeviceFailure>) {
-    *snapshot.lock() = EngineSnapshot {
-        devices: engine.devices(),
-        failures,
-    };
+    let mut current = snapshot.lock();
+    current.devices = engine.devices();
+    current.failures = failures;
 }

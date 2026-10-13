@@ -14,7 +14,7 @@ use urb_drivers::transport::hid::InterfaceFilter;
 use urb_drivers::{DeviceRegistry, ProbeContext};
 
 /// Hersteller, deren Geraete ueberhaupt Beleuchtung haben koennten.
-const KNOWN_VENDORS: &[(u16, &str)] = &[(0x1462, "MSI"), (0x145F, "Trust")];
+const KNOWN_VENDORS: &[(u16, &str)] = &[(0x1462, "MSI"), (0x145F, "Trust"), (0x260D, "Sharkoon")];
 
 fn main() {
     tracing_subscriber::fmt()

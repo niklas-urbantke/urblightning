@@ -408,6 +408,8 @@ fn build_device_info(index: usize) -> DeviceInfo {
             hardware_brightness: true,
             hardware_speed: true,
             persistent: true,
+            always_persistent: true,
+            self_colored_effects: Vec::new(),
             min_frame_interval_ms: 0,
             firmware_palette: None,
         },
