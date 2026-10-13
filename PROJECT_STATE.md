@@ -3,8 +3,10 @@
 Diese Datei ist die Wahrheit ueber den Stand des Projekts. Sie wird bei jeder
 Aenderung mitgefuehrt. Wer neu dazukommt, braucht ausser diesem Repo nichts.
 
-Stand: 11.09.2026. Alle drei Geraete werden angesteuert und sind an der
-Hardware geprueft.
+Stand: 13.10.2026. Alle drei Geraete werden angesteuert und sind an der
+Hardware geprueft. Dazu kommt die Maus Sharkoon SKILLER SGM50W, ebenfalls an
+der Hardware geprueft, auf einem zweiten Rechner mit Fedora (Nobara) und
+NVIDIA-Grafik.
 
 ## Was das Projekt ist
 
@@ -20,6 +22,8 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 | Tastatur | Trust GXT 871 ZORA | 145F:0348 | angesteuert, nur schreibend |
 | Maus | Trust GXT 923 YBAR | 145F:030F | angesteuert, urblightning fuehrt ihr Profil |
 | Grafikkarte | AMD Radeon RX 9060 XT (Navi 44) | PCI 2d:00.0 | keine Beleuchtung |
+| Maus (zweiter Rechner) | Sharkoon SKILLER SGM50W | 260D:1125 | angesteuert, liest ihren Zustand, Taste wird mitverfolgt |
+| Ladestation der SGM50W | ohne Bezeichnung | keine | nicht am USB, nicht ansteuerbar |
 
 Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
 Anwendung startet nicht zwangslaeufig auf dem Hauptbildschirm.
@@ -172,6 +176,49 @@ Am 11.09.2026 an der Hardware geprueft: die vollstaendige Abfolge aus
 Entsperren, Vorlauf, Profilwahl, acht Datenpaketen und Uebernehmen laeuft ohne
 eine einzige Ablehnung durch.
 
+### Sharkoon SKILLER SGM50W
+
+**Angesteuert**, am 13.10.2026 an der Hardware geprueft. Vollstaendige Angaben
+in `docs/protokolle/sharkoon-sgm50w.html`.
+
+Gewonnen aus dem Firmware-Aktualisierungswerkzeug des Herstellers, einer
+.NET-Anwendung, die sich in lesbaren Quelltext zurueckuebersetzen liess. Eine
+Konfigurationssoftware gibt es nicht. Der Baustein ist ein Compx CX52850, und
+die Belegung des Speichers ist die der Compx-Referenz, belegt durch drei
+unabhaengige Werkzeuge fuer andere Marken und durch stimmende Pruefsummen.
+
+- Interface 1, Anfrage Feature-Report `0x08`, Antwort Eingabebericht `0x09`,
+  je 17 Byte: `[Kennung, Kommando, Status, Adresse hoch, Adresse niedrig,
+  Laenge, zehn Daten, Pruefsumme]`, Pruefsumme `0x55` minus Summe
+- Kommandos: `0x03` Verbindung, `0x04` Ladestand, `0x07` Speicher schreiben,
+  `0x08` Speicher lesen. Ungefragt kommt `0x0A`, wenn die Beleuchtungstaste
+  gedrueckt wird
+- **Gesperrt:** `0x0D` Neustart ins Ladeprogramm, `0x09` Werkszustand.
+  Ausserdem lassen sich Pakete nur aus einer abgeschlossenen Liste bauen
+- Beleuchtung bei `0xA0`, sieben Byte: `[Modus, R, G, B, Tempo, Helligkeit,
+  Pruefsumme]`. Modi 0 Fliessen, 1 Atmen, 2 Statisch, 3 Neon, 4 Aus,
+  5 Lauflicht, 7 Farbatmen
+
+**Am Geraet gemessen und deshalb entscheidend:**
+
+- **Der Speicher laesst sich lesen.** urblightning liest beim Start den
+  Beleuchtungsblock und schreibt danach nur diesen zurueck. DPI-Stufen,
+  Tastenbelegung und Abfragerate muss es weder kennen noch fuehren.
+- Jeder Schreibvorgang geht in den Dauerspeicher. Aenderungen aus der
+  Oberflaeche werden wie bei der Trust-Maus 700 Millisekunden gesammelt.
+- Im Funkbetrieb schlaeft die Maus nach wenigen Sekunden ein. Dann antwortet
+  nur der Empfaenger, Speicherzugriffe bleiben unbeantwortet.
+- **Die Beleuchtungstaste** schaltet von sich aus nur Neon, Farbatmen,
+  Lauflicht und Fliessen durch und schreibt dabei feste Bloecke mit roter
+  Farbe. Auf Statisch, Atmen und Aus aendert sie nichts, meldet den Druck aber
+  trotzdem. urblightning verfolgt die Runde Druck fuer Druck und fuegt
+  Statisch und Atmen ein, solange es laeuft. Zur Kontrolle wird der Block alle
+  drei Sekunden nachgelesen. Beim Beenden geht die Maus von Statisch und Atmen
+  auf Neon, damit die Taste ohne urblightning weiter wirkt.
+- Den **Schiebeschalter** fuer das Licht meldet die Maus nicht.
+- Die Leuchtdioden brauchen eine Gammakurve, sonst wird Rot mit kleinen
+  Beimischungen rosa. Verwendet wird 2,8.
+
 ## Oberflaeche
 
 Die Gestaltung stammt aus dem Baukasten `urbdesign-basic`, Branch
@@ -194,6 +241,18 @@ Einzige begruendete Abweichung: die Farbfelder der Firmware-Palette bekommen
 ihren Farbwert ueber die Variable `--swatch-color` aus dem Skript, weil die
 Palette vom Geraet kommt und nicht im Voraus als Stilregel formulierbar ist. Die
 gesamte Gestaltung steht trotzdem im Stylesheet, uebergeben wird nur der Wert.
+
+Die freie Farbauswahl ist ein eigener Baustein
+(`ui/src/components/color-picker.js`): Farbring, Feld fuer Saettigung und
+Hellwert, feste Farben, Eingabe als RGB und Hex. Ring und Feld werden auf eine
+Leinwand gezeichnet, weil Farbverlaeufe sich nicht ohne Rohfarben als
+Stilregel schreiben lassen. Das Farbfeld des Browsers oeffnete unter
+WebKitGTK den Dialog von GTK mit fester Palette.
+
+Die Oberflaeche baut den Editor nach jeder Meldung neu auf. Regler und
+Farbauswahl melden deshalb erst beim Loslassen und zeigen waehrend des Ziehens
+nur lokal an. Mit einer Meldung je Zwischenschritt riss das Ziehen nach dem
+ersten Prozent ab.
 
 ## Stolpersteine, die Zeit gekostet haben
 
@@ -219,12 +278,29 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
   in der Vorlage.
 - **`pkill -f urblightning` bringt die eigene Shell um**, weil das Muster auch
   auf die eigene Befehlszeile passt. `pkill -x urblightning` verwenden.
+- **Tauri bettet eine neu gebaute Oberflaeche nicht immer ein.** Nach
+  `npm --prefix ui run build` uebernimmt `cargo build` die neuen Dateien nur,
+  wenn die Kiste `src-tauri` selbst neu uebersetzt wird. Sicher geht es mit
+  `touch src-tauri/src/lib.rs src-tauri/build.rs` vor dem Bauen.
+- **NVIDIA und WebKitGTK:** `Failed to create GBM buffer`, das Fenster kann
+  leer bleiben. Abhilfe `WEBKIT_DISABLE_DMABUF_RENDERER=1`, setzt
+  `src-tauri/src/main.rs` inzwischen selbst, wenn der Treiber geladen ist.
+- **Tauri raeumt beim Beenden den verwalteten Zustand nicht ab.** `app.exit`
+  beendet den Prozess, ohne `Drop` der Effektmaschine zu durchlaufen, und
+  Abmelden oder Herunterfahren schicken ein Signal, das niemand behandelte.
+  Die Geraete wurden also nie freigegeben. Jetzt faehrt `RunEvent::Exit` die
+  Maschine ausdruecklich herunter, und SIGTERM, SIGINT und SIGHUP fuehren
+  ueber `signal-hook` in dasselbe geordnete Beenden.
+- **Auch `pkill -f sharkoon-watch` bringt die eigene Shell um**, aus demselben
+  Grund wie bei urblightning. Werkzeuge mit `pkill -x` beenden.
 - **Der Menueeintrag startet eine Kopie**, nicht das Programm im Projekt. Nach
   jedem Neubauen muss `packaging/desktop/install.sh` erneut laufen, sonst
   startet die Verknuepfung stillschweigend einen alten Stand. Pruefen mit
   `cmp ~/.local/bin/urblightning target/release/urblightning`.
 
 ## Was noch offen ist
+
+Die groesseren Vorhaben stehen sortiert in `ROADMAP.md`.
 
 1. **Tastenbelegung der Maus.** Sie wird mitgeschrieben, aber nicht angeboten:
    der Aufbau eines Eintrags ist bekannt, die Bedeutung der Werte nur teilweise.
@@ -240,7 +316,16 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
    vorbereitet, aber noch nie gebaut worden. Es gibt bisher keine Ablaeufe fuer
    automatische Erstellung.
 5. **PDF-Fassung der Doku.** `docs/build-pdf.sh` ist geschrieben, aber noch nie
-   ausgefuehrt worden.
+   ausgefuehrt worden. Nur `sharkoon-sgm50w.pdf` ist erzeugt, von Hand ueber
+   das Brave-Flatpak, das das Skript nicht findet:
+   `flatpak run com.brave.Browser --headless=new --disable-gpu
+   --no-pdf-header-footer --print-to-pdf=<ziel>.pdf file://<quelle>.html`
+6. **DPI-Stufen der Sharkoon-Maus.** Sie stehen lesbar im Speicher, ihre
+   Kodierung passt aber nicht zur Formel der Compx-Referenz. Erst danach lassen
+   sich DPI und Abfragerate anbieten.
+7. **Ladestand der Sharkoon-Maus in der Oberflaeche.** Das Kommando ist
+   bekannt und wird bereits verwendet.
+8. **Gemerkte Farbe fuer Statisch und Atmen** ueberlebt keinen Neustart.
 
 ## Einrichtung auf einem frischen System
 
@@ -296,3 +381,9 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | Menueeintrag | Verknuepfung auf der Arbeitsflaeche, absoluter Pfad noetig |
 | Maus entschluesselt | Protokoll und Profilblock vollstaendig |
 | Maus angesteuert | DPI-Stufen mitverwaltet, Aenderungen werden gesammelt |
+| Umlaute | sichtbare Texte mit echten Umlauten, Bezeichner unveraendert |
+| Sharkoon-Maus angesteuert | Compx-Protokoll, Zustand lesbar, Tastenrunde, geordnetes Beenden |
+| NVIDIA-Abhilfe | DMA-BUF-Darstellung unter NVIDIA selbsttaetig abgeschaltet |
+| Oberflaeche | Farbwaehler, Regler beim Loslassen, Effekte je Geraet |
+| Gluehbirne | neues Zeichen der Anwendung statt des Blitzes |
+| Doku Sharkoon | Protokollseite, Roadmap, Hinweise fuer die Arbeit am Repo |

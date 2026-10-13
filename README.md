@@ -12,6 +12,7 @@ Geschrieben in Rust mit Tauri. Die Oberflaeche kommt ohne Rahmenwerk aus.
 | MSI MPG B550 Gaming Plus (MS-7C56) | `1462:7C56` | vier Zonen, Firmware-Effekte und Direktmodus |
 | Trust GXT 871 ZORA | `145F:0348` | Firmware-Effekte und Direktmodus, 126 Leuchtstellen |
 | Trust GXT 923 YBAR | `145F:030F` | fuenf Firmware-Effekte, dazu DPI-Stufen und Abfragerate |
+| Sharkoon SKILLER SGM50W | `260D:1125` | sieben Firmware-Effekte, liest ihren Zustand, Beleuchtungstaste wird mitverfolgt |
 
 Weitere Geraete lassen sich ergaenzen. Ein neuer Treiber braucht ein Modul und
 einen Eintrag in der Treiberliste, sonst nichts. Der Ablauf steht in
@@ -42,6 +43,16 @@ Arch Linux oder abgeleitet. Fuer andere Verteilungen heissen die Pakete anders.
 sudo pacman -S rust nodejs npm webkit2gtk-4.1 gtk3 libayatana-appindicator \
                librsvg base-devel hidapi
 ```
+
+Unter Fedora, auch Nobara, fehlen zum Bauen meist nur diese beiden:
+
+```bash
+sudo dnf install libayatana-appindicator-gtk3-devel librsvg2-devel
+```
+
+Mit NVIDIA-Treiber meldet WebKitGTK `Failed to create GBM buffer`, und das
+Fenster kann leer bleiben. urblightning setzt deshalb beim Start selbst
+`WEBKIT_DISABLE_DMABUF_RENDERER=1`, wenn der NVIDIA-Treiber geladen ist.
 
 ### Geraeteberechtigungen
 
@@ -116,7 +127,10 @@ sie verwendet. Sonst uebernimmt die Anwendung das ganze Geraet, weil der
 Direktmodus bei dieser Hardware nicht einzelne Zonen betrifft, sondern immer
 den gesamten Baustein.
 
-### Eigenheiten der Maus
+Geraete ohne Direktmodus, also beide Maeuse, bieten nur die Effekte ihrer
+Firmware an. Alles andere wuerde stillschweigend durch einen Ersatz getauscht.
+
+### Eigenheiten der Trust-Maus
 
 Die Maus gibt ihren Zustand nicht heraus und nimmt Aenderungen nur als ganzes
 Profil entgegen. urblightning fuehrt es deshalb selbst. Damit dabei nichts
@@ -126,6 +140,27 @@ Jede Aenderung landet in ihrem Dauerspeicher. Der Treiber sammelt deshalb und
 schreibt erst nach einer kurzen Pause: ein kompletter Reglerzug erzeugt genau
 einen Schreibvorgang statt Dutzender. Selbst gerechnete Effekte gibt es auf
 diesem Geraet aus demselben Grund nicht, nur die fuenf ihrer Firmware.
+
+### Eigenheiten der Sharkoon-Maus
+
+Die SGM50W gibt ihren Zustand heraus. urblightning liest beim Start, was sie
+gerade zeigt, und schreibt danach nur ihren Beleuchtungsblock. DPI-Stufen,
+Tastenbelegung und Abfragerate bleiben unberuehrt.
+
+- Jede Aenderung landet in ihrem Dauerspeicher, einen fluechtigen Weg gibt es
+  nicht. Wie bei der Trust-Maus wird erst nach einer kurzen Pause geschrieben.
+- Im Funkbetrieb schlaeft sie nach wenigen Sekunden ein. Eine Aenderung wartet
+  dann, bis sie bewegt wird.
+- Die Beleuchtungstaste an der Unterseite schaltet von sich aus nur
+  Farbwechsel, Farbatmen, Welle und Regenbogen durch. Solange urblightning
+  laeuft, kommen Statisch und Atmen dazu, und die Oberflaeche springt mit.
+  Wird urblightning beendet, waehrend Statisch oder Atmen eingestellt ist,
+  wechselt die Maus auf Farbwechsel, damit ihre Taste weiter funktioniert. Die
+  eigene Farbe bleibt dafuer in einem gespeicherten Profil erhalten.
+- Den Schiebeschalter fuer das Licht meldet die Maus nicht, die Ladestation
+  ist nicht ansteuerbar.
+- Die Farben werden fuer die Leuchtdioden umgerechnet. Grau und Braun gibt es
+  auf ihnen trotzdem nicht, sie erscheinen als schwaches Weiss und Orange.
 
 ### Eigenheiten der Tastatur
 
@@ -141,6 +176,12 @@ Die GXT 871 hat drei Eigenschaften, die in der Oberflaeche sichtbar werden:
 - Ein vollstaendiges Bild an die Tastatur dauert 67 Millisekunden, begrenzt
   durch die Geschwindigkeit ihres Anschlusses. Selbst gerechnete Effekte laufen
   auf ihr deshalb mit rund fuenfzehn Bildern je Sekunde.
+
+### Beim Start
+
+Ohne gespeichertes Profil setzt urblightning nichts: jedes Geraet behaelt,
+was es gerade zeigt, und der Schalter fuer alle Geraete steht aus. Geraete,
+die ihren Zustand herausgeben, erscheinen im Editor mit genau diesem Zustand.
 
 ### Profile
 
@@ -213,9 +254,11 @@ Byte-Ebene, alle Effekte und die Entscheidung zwischen Firmware und Direktmodus.
 
 ## Sicherheit
 
-Bei beiden Geraetefamilien fuehrt derselbe Weg, ueber den die Beleuchtung
+Bei allen Geraetefamilien fuehrt derselbe Weg, ueber den die Beleuchtung
 laeuft, auch zum Ladeprogramm der Firmware. Die betreffenden Kommandos sind
-namentlich gesperrt und werden bei jedem Paketaufbau geprueft. Fuer die Maus
+namentlich gesperrt und werden bei jedem Paketaufbau geprueft. Bei der
+Sharkoon-Maus lassen sich Pakete zudem nur aus einer abgeschlossenen Liste
+bekannter Kommandos bauen. Fuer die Maus
 GXT 923 liegt kein Protokoll vor, deshalb wird ihr nichts geschickt, statt zu
 raten.
 
@@ -229,6 +272,7 @@ Einzelheiten in [docs/protokolle/](docs/protokolle/).
 | [MSI Mystic Light](docs/protokolle/msi-mystic-light.html) | Byte-Belegung des Mainboard-Protokolls |
 | [Trust GXT 871 ZORA](docs/protokolle/trust-zora.html) | Tastaturprotokoll und Herkunft der Angaben |
 | [Trust GXT 923 YBAR](docs/protokolle/trust-ybar.html) | Stand der Kenntnis und Weg zur Unterstuetzung |
+| [Sharkoon SKILLER SGM50W](docs/protokolle/sharkoon-sgm50w.html) | Compx-Protokoll, Speicher, Tasten und Ladestation |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | Was fertig ist und was als Naechstes ansteht |
 
 PDF-Fassungen erzeugt `docs/build-pdf.sh`.

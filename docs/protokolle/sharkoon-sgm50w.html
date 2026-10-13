@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protokoll Sharkoon SKILLER SGM50W</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>Sharkoon SKILLER SGM50W</h1>
+    <p class="untertitel">Kabellose Maus mit Ladestation, USB 260D:1125</p>
+    <p class="stand">
+      Stand 13.10.2026. Umgesetzt in
+      <code>crates/urb-drivers/src/sharkoon/</code> und an der Hardware
+      geprueft.
+    </p>
+
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Sharkoon liefert fuer diese Maus keine Konfigurationssoftware, die
+      Beleuchtung ist laut Hersteller &bdquo;ohne Software einstellbar&ldquo;.
+      Es gibt aber ein Werkzeug fuer Firmware-Aktualisierungen
+      (<code>Firmware_Updates_SKILLER_SGM50W.zip</code> von sharkoon.com). Es
+      ist eine .NET-Anwendung und liess sich vollstaendig in lesbaren
+      Quelltext zurueckuebersetzen. Ausgefuehrt wurde es nie.
+    </p>
+    <p>
+      Daraus stammen der Paketrahmen, die Pruefsumme und die Kommandos, die in
+      die Firmware fuehren. Die Konfiguration im Werkzeug nennt den Baustein:
+      <strong>Compx CX52850</strong>, Firmware V4.50, Sensor ATG4090,
+      Auftragsfertiger &bdquo;铭冠 TM242F&ldquo;.
+    </p>
+    <p>
+      Die uebrigen Kommandos und die Belegung des Einstellungsspeichers sind die
+      der Compx-Referenzfirmware. Sie decken sich in drei unabhaengig
+      entschluesselten Werkzeugen fuer andere Marken auf demselben Baustein:
+      <code>ardor-mouse</code> (ARDOR Edge Air Ultra) sowie die Treiber fuer
+      Pulsar und VGN im Projekt <code>OpenMouse-Project/mouse-protocol</code>.
+      Alles Weitere ist an der angeschlossenen Maus gemessen.
+    </p>
+
+    <h2>Schnittstelle</h2>
+    <table>
+      <tr><th>Merkmal</th><th>Wert</th></tr>
+      <tr><td>USB-Kennung, Empfaenger</td><td><code>260D:1125</code>, am Geraet bestaetigt</td></tr>
+      <tr><td>USB-Kennung, Kabel</td><td><code>260D:1124</code>, laut Aktualisierungswerkzeug</td></tr>
+      <tr><td>Interface</td><td class="zahl">1</td></tr>
+      <tr><td>Anfrage</td><td>Feature-Report <code>0x08</code>, 17 Byte mit Kennung</td></tr>
+      <tr><td>Antwort</td><td>Eingabebericht <code>0x09</code>, 17 Byte mit Kennung</td></tr>
+    </table>
+    <p>
+      Auf Interface 1 liegen ausserdem Tastatur- und Medientastenberichte. Die
+      Antworten werden deshalb an Kennung, Kommando und bei Lesezugriffen an
+      der Adresse erkannt, alles andere wird uebergangen.
+    </p>
+
+    <h3>Rahmen</h3>
+    <table>
+      <tr><th class="zahl">Byte</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0</td><td>Kennung, <code>0x08</code> oder <code>0x09</code></td></tr>
+      <tr><td class="zahl">1</td><td>Kommando</td></tr>
+      <tr><td class="zahl">2</td><td>Status, in der Antwort null bei Erfolg</td></tr>
+      <tr><td class="zahl">3, 4</td><td>Adresse im Einstellungsspeicher, hoeherwertig zuerst</td></tr>
+      <tr><td class="zahl">5</td><td>Laenge, hoechstens zehn</td></tr>
+      <tr><td class="zahl">6 bis 15</td><td>Daten</td></tr>
+      <tr><td class="zahl">16</td><td>Pruefsumme: <code>0x55</code> minus Summe aller Bytes davor</td></tr>
+    </table>
+
+    <h3>Kommandos</h3>
+    <table>
+      <tr><th>Kommando</th><th>Bedeutung</th><th>Stand</th></tr>
+      <tr><td><code>0x03</code></td><td>Verbindung Empfaenger zu Maus, eins bei Verbindung</td><td>verwendet</td></tr>
+      <tr><td><code>0x04</code></td><td>Ladestand in Prozent und ob geladen wird</td><td>verwendet</td></tr>
+      <tr><td><code>0x07</code></td><td>bis zu zehn Byte in den Einstellungsspeicher schreiben</td><td>verwendet</td></tr>
+      <tr><td><code>0x08</code></td><td>bis zu zehn Byte aus dem Einstellungsspeicher lesen</td><td>verwendet</td></tr>
+      <tr><td><code>0x0A</code></td><td>ungefragte Meldung: Beleuchtungstaste gedrueckt</td><td>ausgewertet</td></tr>
+      <tr><td><code>0x12</code></td><td>Firmwarestand</td><td>von dieser Firmware abgelehnt, Status 1</td></tr>
+      <tr><td><code>0x09</code></td><td>Werkszustand herstellen</td><td><strong>gesperrt</strong></td></tr>
+      <tr><td><code>0x0D</code></td><td>Neustart in das Ladeprogramm</td><td><strong>gesperrt</strong></td></tr>
+    </table>
+    <div class="warnung">
+      <p>
+        <strong>Erlauben statt verbieten.</strong> Pakete lassen sich nur aus
+        einer abgeschlossenen Liste bekannter Kommandos bauen. Die beiden
+        gefaehrlichen stehen zusaetzlich namentlich in
+        <code>crates/urb-drivers/src/sharkoon/protocol.rs</code> und werden bei
+        jedem Paketaufbau geprueft. <code>0x0D</code> ist im
+        Aktualisierungswerkzeug der erste Schritt jeder Aktualisierung
+        (<code>HidResetToEnterUpdateMode</code>).
+      </p>
+    </div>
+
+    <h2>Einstellungsspeicher</h2>
+    <p>
+      Anders als bei der Trust-Maus <strong>laesst er sich lesen</strong>. Jeder
+      Wert traegt eine eigene Pruefsumme nach derselben Regel wie der Rahmen.
+      Beim ersten Auslesen stimmten alle, das ist der Beleg dafuer, dass die
+      Belegung der Compx-Referenz auch hier gilt.
+    </p>
+    <table>
+      <tr><th>Adresse</th><th>Inhalt</th><th>Am Geraet gelesen</th></tr>
+      <tr><td><code>0x00</code></td><td>Abfragerate, 1 = 1000 Hz</td><td><code>01 54</code></td></tr>
+      <tr><td><code>0x02</code></td><td>Anzahl DPI-Stufen</td><td><code>06 4f</code></td></tr>
+      <tr><td><code>0x04</code></td><td>aktive DPI-Stufe, ab null</td><td><code>01 54</code></td></tr>
+      <tr><td><code>0x0A</code></td><td>Abhebehoehe</td><td><code>01 54</code></td></tr>
+      <tr><td><code>0x0C</code></td><td>acht DPI-Stufen zu je vier Byte</td><td>Kodierung noch offen</td></tr>
+      <tr><td><code>0x2C</code></td><td>acht Farben der DPI-Anzeige</td><td></td></tr>
+      <tr><td><code>0x60</code></td><td>Tastenbelegung</td><td></td></tr>
+      <tr><td><code>0xA0</code></td><td><strong>Beleuchtung</strong>, sieben Byte</td><td><code>03 ff 00 00 96 96 27</code></td></tr>
+      <tr><td><code>0xA9</code></td><td>Entprellzeit in Millisekunden</td><td><code>04 51</code></td></tr>
+      <tr><td><code>0xAD</code></td><td>Zeit bis zum Schlaf, mal zehn Sekunden</td><td><code>06 4f</code></td></tr>
+    </table>
+    <p>
+      urblightning schreibt <strong>ausschliesslich den Beleuchtungsblock</strong>.
+      DPI-Stufen, Tastenbelegung und Abfragerate bleiben, wie die Maus sie hat.
+      Die DPI-Werte passen nicht zur Formel der ARDOR-Maus, die einen anderen
+      Sensor hat. Bevor sie angeboten werden koennen, muss ihre Kodierung
+      geklaert sein.
+    </p>
+
+    <h3>Beleuchtungsblock</h3>
+    <pre>[Modus] [Rot] [Gruen] [Blau] [Tempo] [Helligkeit] [Pruefsumme]</pre>
+    <table>
+      <tr><th class="zahl">Modus</th><th>Firmware</th><th>urblightning</th><th>Farbe</th></tr>
+      <tr><td class="zahl">0</td><td>Fliessen</td><td>Regenbogen</td><td>eigene</td></tr>
+      <tr><td class="zahl">1</td><td>Atmen</td><td>Atmen</td><td>gewaehlte</td></tr>
+      <tr><td class="zahl">2</td><td>Statisch</td><td>Statisch</td><td>gewaehlte</td></tr>
+      <tr><td class="zahl">3</td><td>Neon</td><td>Farbwechsel</td><td>eigene</td></tr>
+      <tr><td class="zahl">4</td><td>Aus</td><td>Aus</td><td></td></tr>
+      <tr><td class="zahl">5</td><td>Lauflicht</td><td>Welle</td><td>eigene, laeuft durch alle</td></tr>
+      <tr><td class="zahl">7</td><td>Farbatmen</td><td>Farbatmen</td><td>eigene</td></tr>
+    </table>
+    <p>
+      Tempo und Helligkeit sind Eintraege aus festen Tabellen zu je zehn Stufen,
+      fuer Fliessen andere als fuer die uebrigen Modi. Die Tabellen stehen in
+      <code>crates/urb-drivers/src/sharkoon/lighting.rs</code>. Werte, die nicht
+      darin stehen, schreibt die Taste der Maus beim Lauflicht
+      (<code>0x32</code>). Sie werden als naechstliegende Stufe gelesen.
+    </p>
+    <p>
+      Die Farbe wird vor dem Schreiben mit einer Gammakurve von 2,8 umgerechnet.
+      Die Leuchtdioden setzen jeden Wert linear in Licht um. Ohne Umrechnung
+      wurde das Rot <code>#E01B24</code> aus der Farbauswahl von GNOME an der
+      Maus rosa, weil seine elf Prozent Gruen und vierzehn Prozent Blau voll
+      mitleuchteten.
+    </p>
+    <p>
+      Die Maus hat sieben Leuchtdioden. Beim Lauflicht gehen die ersten beiden
+      gemeinsam an, danach stockt es kurz. Das Muster rechnet die Firmware,
+      Einzelansteuerung ist fuer diesen Baustein nicht bekannt.
+    </p>
+
+    <h2 id="dauerspeicher">Jede Aenderung landet im Dauerspeicher</h2>
+    <p>
+      Einen fluechtigen Weg gibt es nicht. Der Treiber sammelt deshalb
+      Aenderungen aus der Oberflaeche und schreibt erst nach 700 Millisekunden
+      Ruhe. Einen eigenen Knopf zum Sichern bietet die Oberflaeche nicht an, er
+      waere wirkungslos.
+    </p>
+
+    <h2>Funkbetrieb</h2>
+    <p>
+      Ohne Bewegung schlaeft die Maus nach wenigen Sekunden ein. Dann antwortet
+      nur der Empfaenger: der Verbindungsstatus meldet null, Speicherzugriffe
+      bleiben unbeantwortet. Eine aufgeschobene Aenderung wartet, bis die Maus
+      bewegt wird. Eine Fehlermeldung waere irrefuehrend, am Geraet ist nichts
+      kaputt.
+    </p>
+
+    <h2>Die Tasten an der Unterseite</h2>
+    <h3>Beleuchtungstaste</h3>
+    <p>
+      Sie schaltet von sich aus nur vier Modi durch und schreibt dabei jedes Mal
+      einen festen Block in den Speicher, Farbe immer Rot:
+    </p>
+    <table>
+      <tr><th>Schritt</th><th>Geschriebener Block</th></tr>
+      <tr><td>Neon nach Farbatmen</td><td><code>07 ff 00 00 96 96 23</code></td></tr>
+      <tr><td>Farbatmen nach Lauflicht</td><td><code>05 ff 00 00 32 96 89</code></td></tr>
+      <tr><td>Lauflicht nach Fliessen</td><td><code>00 ff 00 00 03 fc 57</code></td></tr>
+      <tr><td>Fliessen nach Neon</td><td><code>03 ff 00 00 96 96 27</code></td></tr>
+    </table>
+    <p>
+      Steht die Maus auf Statisch, Atmen oder Aus, aendert die Taste nichts,
+      die Beleuchtung geht nur kurz aus und wieder an. In jedem Modus meldet die
+      Maus den Druck aber ungefragt mit
+      <code>09 0a 00 00 00 0a 80 01 01</code>.
+    </p>
+    <p>
+      Solange urblightning laeuft, erweitert der Treiber die Runde damit um
+      Statisch und Atmen, in der Reihenfolge der Oberflaeche: Statisch, Atmen,
+      Farbwechsel, Farbatmen, Welle, Regenbogen. Die Schritte der Firmware
+      vollzieht er im eigenen Zustand nach, ohne zu schreiben. Nach Fliessen
+      schreibt er nach 300 Millisekunden Statisch, damit der Block der Firmware
+      sicher vorher liegt. Statisch und Atmen bekommen die zuletzt dafuer
+      gewaehlte Farbe, weil die Firmware sie beim Durchschalten auf Rot setzt.
+    </p>
+    <p>
+      Ohne urblightning bliebe die Taste auf Statisch und Atmen wirkungslos.
+      Beim Beenden schaltet der Treiber die Maus deshalb von diesen beiden
+      Modi auf Neon. Die gewaehlte Farbe bleibt im Profil der Anwendung. Er
+      wartet dafuer bis zu zwei Sekunden auf eine schlafende Maus. Schlaeft sie
+      laenger, etwa beim Herunterfahren, bleibt sie, wie sie ist.
+    </p>
+    <p>
+      Zur Kontrolle liest der Treiber den Beleuchtungsblock alle drei Sekunden
+      nach. Weicht er ab, wird der neue Zustand in die Oberflaeche uebernommen.
+    </p>
+
+    <h3>Schiebeschalter</h3>
+    <p>
+      Er schaltet zwischen kabellos mit Licht und kabellos ohne Licht um und
+      laeuft dabei ueber eine Stellung aus. <strong>Die Maus meldet ihn
+      nicht</strong>: weder ein Bericht noch eine Aenderung im Speicher. Zu sehen
+      ist nur, dass die Verbindung beim Umlegen kurz abreisst. Ob das Licht
+      danach an oder aus ist, laesst sich nicht feststellen.
+    </p>
+
+    <h2>Ladestation</h2>
+    <p>
+      Sie meldet sich nicht am USB. Der Empfaenger steckt zwar in ihr, haengt
+      aber ohne Hub direkt am Anschluss des Rechners, die Station reicht die
+      Leitungen nur durch. Ihre Leuchtdioden haben einen eigenen Baustein und
+      eine eigene Taste und reagieren auf nichts, was an die Maus geht.
+      <strong>Nicht ansteuerbar.</strong>
+    </p>
+    <p>
+      Waehrend die Maus laedt, ueberschreibt ihre Firmware den eingestellten
+      Effekt mit einer gruenen beziehungsweise roten Ladeanzeige.
+    </p>
+
+    <h2>Werkzeuge</h2>
+    <table>
+      <tr><th>Aufruf</th><th>Zweck</th><th>Schreibt</th></tr>
+      <tr><td><code>sharkoon-inspect</code></td><td>Verbindung, Ladestand und Speicher bis <code>0xFF</code> ausgeben</td><td>nein</td></tr>
+      <tr><td><code>sharkoon-watch</code></td><td>Speicher jede Sekunde lesen und jede Aenderung melden</td><td>nein</td></tr>
+      <tr><td><code>sharkoon-sniff</code></td><td>ungefragte Berichte der Maus mitschneiden</td><td>nein</td></tr>
+      <tr><td><code>sharkoon-led</code></td><td>einen Modus probehalber setzen</td><td>nur den Beleuchtungsblock</td></tr>
+    </table>
+    <p>
+      Aufruf jeweils mit <code>cargo run -p urb-drivers --example</code> und dem
+      Namen. Waehrend der Werkzeuge sollte urblightning nicht laufen, sonst
+      kommen sich die Abfragen in die Quere.
+    </p>
+
+    <h2>Was noch fehlt</h2>
+    <ul>
+      <li>Die Kodierung der DPI-Stufen, danach DPI und Abfragerate in der Oberflaeche.</li>
+      <li>Der Ladestand in der Oberflaeche. Das Kommando ist bekannt und verwendet.</li>
+      <li>Die gemerkte Farbe fuer Statisch und Atmen ueberlebt keinen Neustart der Anwendung.</li>
+      <li>Die Kabelkennung <code>260D:1124</code> ist nur aus dem Aktualisierungswerkzeug bekannt.</li>
+    </ul>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Treiber unter
+      <code>crates/urb-drivers/src/sharkoon/</code>.
+    </p>
+  </body>
+</html>
