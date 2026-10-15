@@ -4248,6 +4248,7 @@ name = "urb-drivers"
 version = "0.1.0"
 dependencies = [
  "hidapi",
+ "libc",
  "parking_lot",
  "tracing",
  "tracing-subscriber",
@@ -4260,6 +4261,7 @@ version = "0.1.0"
 dependencies = [
  "parking_lot",
  "tracing",
+ "tracing-subscriber",
  "urb-config",
  "urb-core",
  "urb-drivers",

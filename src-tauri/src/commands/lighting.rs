@@ -44,9 +44,10 @@ pub fn clear_global_effect(state: State<'_, AppState>) -> CommandResult<()> {
     Ok(())
 }
 
-/// Schaltet die gesamte Beleuchtung aus, ohne die Einstellungen zu verlieren.
+/// Schaltet die gesamte Beleuchtung aus, ohne die Einstellungen zu verlieren,
+/// und beim naechsten Aufruf wieder an.
 #[tauri::command]
 pub fn blackout(state: State<'_, AppState>) -> CommandResult<()> {
-    state.set_global_effect(Some(EffectSettings::off()))?;
+    state.toggle_blackout()?;
     Ok(())
 }

@@ -174,6 +174,9 @@ fn run(
             }
             Err(RecvTimeoutError::Timeout) => {
                 let mut failures = engine.tick();
+                for failure in &failures {
+                    tracing::debug!("Bild fehlgeschlagen: {}: {}", failure.device, failure.message);
+                }
                 // Geraete, die Aenderungen sammeln, bekommen hier die
                 // Gelegenheit, sie abzugeben
                 failures.extend(engine.flush());

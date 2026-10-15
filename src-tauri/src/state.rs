@@ -29,6 +29,9 @@ pub struct AppState {
     settings: Mutex<AppSettings>,
     /// Fehlt, wenn kein Heimatverzeichnis zu finden war.
     autostart: Option<Autostart>,
+    /// Der Sammeleffekt vor dem Abschalten, damit derselbe Knopf ihn
+    /// zurueckbringt. Meist leer: dann galten die Effekte der Zonen.
+    before_blackout: Mutex<Option<EffectSettings>>,
 }
 
 impl AppState {
@@ -42,6 +45,7 @@ impl AppState {
             working: Mutex::new(working),
             settings: Mutex::new(settings),
             autostart,
+            before_blackout: Mutex::new(None),
         }
     }
 
@@ -175,10 +179,35 @@ impl AppState {
         })
     }
 
+    /// Schaltet alles aus oder wieder an, je nach aktuellem Zustand.
+    ///
+    /// Aus heisst: der Sammeleffekt ist „Aus“. Die Effekte der Zonen bleiben
+    /// dabei im Profil stehen, Einschalten muss also nur den vorherigen
+    /// Sammeleffekt zurueckholen. Nach einem Neustart ist er unbekannt, dann
+    /// gelten die Effekte der Zonen. Liefert, ob danach alles aus ist.
+    pub fn toggle_blackout(&self) -> Result<bool> {
+        let current = self.working.lock().global_effect.clone();
+        let is_off = current.as_ref().is_some_and(|effect| effect.kind == urb_core::EffectKind::Off);
+        if is_off {
+            let previous = self.before_blackout.lock().take();
+            self.set_global_effect(previous)?;
+            Ok(false)
+        } else {
+            *self.before_blackout.lock() = current;
+            self.set_global_effect(Some(EffectSettings::off()))?;
+            Ok(true)
+        }
+    }
+
+    /// Legt die Streifenlaenge einer Zone fest.
+    ///
+    /// Sie steht im Arbeitsprofil und uebersteht so einen Neustart. Anfangs
+    /// ging sie nur an das Geraet und war mit dem Beenden verloren. Angewendet
+    /// wird sie von der Effektmaschine zusammen mit dem Profil.
     pub fn set_zone_led_count(&self, device: DeviceId, zone_index: usize, led_count: usize) -> Result<()> {
-        self.send(EngineCommand::SetZoneLedCount { device, zone_index, led_count })?;
-        // Der Puffer hat sich geaendert, das Profil muss neu geschrieben werden
-        self.apply(self.working_profile())
+        self.update_working(|profile| {
+            profile.devices.entry(device).or_default().zone_led_counts.insert(zone_index, led_count);
+        })
     }
 
     /// Aendert eine Geraeteeinstellung jenseits der Beleuchtung.

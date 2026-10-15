@@ -95,7 +95,7 @@ function createActionGroup(state) {
     className: "app-header__group app-header__group--end",
     children: [
       createSyncSwitch(state),
-      createBlackoutButton(),
+      createBlackoutButton(state),
       createThemeToggle(),
       createSettingsButton(state),
     ],
@@ -139,12 +139,21 @@ function createSettingsButton(state) {
   });
 }
 
-function createBlackoutButton() {
+/**
+ * Schaltet alles aus und mit dem naechsten Klick wieder an. Aus ist es, wenn
+ * der Sammeleffekt „Aus“ gilt, die Effekte der Zonen bleiben dabei erhalten.
+ */
+function createBlackoutButton(state) {
+  const off = state.profile?.global_effect?.kind === "off";
   return element("button", {
-    className: "btn btn--danger",
-    attrs: { type: "button", title: "Beleuchtung aller Geräte ausschalten" },
+    className: off ? "btn btn--glass" : "btn btn--danger",
+    attrs: {
+      type: "button",
+      title: off ? "Vorherige Beleuchtung wiederherstellen" : "Beleuchtung aller Geräte ausschalten",
+      "aria-pressed": off ? "true" : "false",
+    },
     on: { click: () => actions.blackout() },
-    children: [icon("power", { size: "sm" }), element("span", { text: "Alles aus" })],
+    children: [icon("power", { size: "sm" }), element("span", { text: off ? "Alles an" : "Alles aus" })],
   });
 }
 

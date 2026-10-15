@@ -11,6 +11,8 @@ urb-core = { workspace = true }
 hidapi = { workspace = true }
 tracing = { workspace = true }
 parking_lot = { workspace = true }
+# SMBus-Aufrufe fuer die Speicherriegel
+libc = "0.2"
 
 [dev-dependencies]
 tracing-subscriber = { workspace = true }

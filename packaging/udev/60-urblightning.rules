@@ -18,6 +18,10 @@
 KERNEL=="hidraw*", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7c56", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7c56", MODE="0660", TAG+="uaccess"
 
+# MSI Mystic Light, Mainboard MPG B650 EDGE WIFI (MS-7E10)
+KERNEL=="hidraw*", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7e10", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7e10", MODE="0660", TAG+="uaccess"
+
 # Trust GXT 871 ZORA, Tastatur auf Sinowealth-Baustein
 KERNEL=="hidraw*", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="0348", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="0348", MODE="0660", TAG+="uaccess"

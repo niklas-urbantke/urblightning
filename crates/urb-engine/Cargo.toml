@@ -12,3 +12,6 @@ urb-drivers = { workspace = true }
 urb-config = { workspace = true }
 parking_lot = { workspace = true }
 tracing = { workspace = true }
+
+[dev-dependencies]
+tracing-subscriber = { workspace = true }

@@ -80,11 +80,14 @@ impl LightingEngine {
     /// Gibt die Geraete zurueck, bei denen etwas schiefgegangen ist. Eine leere
     /// Liste bedeutet, dass alles geschrieben wurde.
     pub fn apply_profile(&mut self, profile: &Profile) -> Vec<DeviceFailure> {
+        // Streifenlaengen zuerst: sie bestimmen, wie viele Farben die Plaene
+        // je Zone rechnen
+        let mut failures = self.apply_led_counts(profile);
+
         self.plans = plan(&self.registry.infos(), profile);
         self.started = Instant::now();
         self.buffers.clear();
 
-        let mut failures = Vec::new();
         // Die Plaene werden kurz beiseitegelegt, weil das Schreiben die
         // Registrierung veraenderlich braucht
         let plans = std::mem::take(&mut self.plans);
@@ -97,6 +100,33 @@ impl LightingEngine {
         }
 
         self.plans = plans;
+        failures
+    }
+
+    /// Uebernimmt die im Profil hinterlegten Streifenlaengen.
+    ///
+    /// Nur wo sie vom aktuellen Wert abweichen. Beim Mainboard ist jede
+    /// Aenderung ein Schreibvorgang und schaltet den Direktmodus neu scharf,
+    /// das soll nicht bei jeder Farbaenderung geschehen.
+    fn apply_led_counts(&mut self, profile: &Profile) -> Vec<DeviceFailure> {
+        let mut failures = Vec::new();
+        for (id, entry) in &profile.devices {
+            let Ok(device) = self.registry.get_mut(id) else {
+                continue;
+            };
+            for (&zone_index, &led_count) in &entry.zone_led_counts {
+                let differs = device
+                    .info()
+                    .zone(zone_index)
+                    .is_some_and(|zone| zone.resizable && zone.led_count != led_count);
+                if differs {
+                    tracing::debug!("{id}: Zone {zone_index} laut Profil auf {led_count} LEDs");
+                    if let Err(error) = device.set_zone_led_count(zone_index, led_count) {
+                        failures.push(DeviceFailure::new(id, error));
+                    }
+                }
+            }
+        }
         failures
     }
 

@@ -3,7 +3,7 @@
 //! Aufbau:
 //!
 //! - [`driver`] beschreibt, was ein Treiber koennen muss
-//! - [`transport`] buendelt den Weg zur Hardware, derzeit ausschliesslich HID
+//! - [`transport`] buendelt den Weg zur Hardware ueber HID, den SMBus fuehrt [`ene`] selbst
 //! - [`registry`] sammelt alle Treiber ein und haelt die geoeffneten Geraete
 //! - die uebrigen Module sind je ein Hersteller
 //!
@@ -13,6 +13,7 @@
 //! stille Regressionen ist.
 
 pub mod driver;
+pub mod ene;
 pub mod msi;
 pub mod qmk;
 pub mod registry;

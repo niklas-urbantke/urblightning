@@ -92,7 +92,7 @@ export function createZoneEditor() {
       }),
       createColorSection(effect, device, deviceEffect),
       createSliderSection(effect, deviceEffect),
-      zone?.resizable ? createLengthSection(device, zone) : null,
+      zone?.resizable ? createLengthSection(state, device, zone) : null,
       // Einstellungen des Geraets, etwa DPI-Stufen. Stehen unter der
       // Beleuchtung, weil sie seltener gebraucht werden.
       ...createDeviceSettings(device),
@@ -237,7 +237,12 @@ function createSliderSection(effect, deviceEffect) {
   ]);
 }
 
-function createLengthSection(device, zone) {
+function createLengthSection(state, device, zone) {
+  // Angezeigt wird die gespeicherte Laenge. Die Maschine setzt sie in ihrem
+  // eigenen Faden und ist beim Neuladen direkt nach der Eingabe oft noch nicht
+  // fertig, dann sprang das Feld auf den alten Wert zurueck.
+  const stored = state.profile?.devices?.[device.id]?.zone_led_counts?.[zone.index];
+
   return section("Streifenlänge", [
     element("p", {
       className: "help",
@@ -245,7 +250,7 @@ function createLengthSection(device, zone) {
     }),
     createNumberField({
       label: "LEDs am Anschluss",
-      value: zone.led_count,
+      value: stored ?? zone.led_count,
       min: 0,
       max: 240,
       onChange: (ledCount) => actions.setZoneLedCount(device.id, zone.index, ledCount),

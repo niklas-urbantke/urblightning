@@ -17,7 +17,7 @@ const MENU_QUIT: &str = "beenden";
 /// Legt das Symbol samt Menue an.
 pub fn install<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, MENU_SHOW, "Fenster anzeigen", true, None::<&str>)?;
-    let blackout = MenuItem::with_id(app, MENU_BLACKOUT, "Beleuchtung aus", true, None::<&str>)?;
+    let blackout = MenuItem::with_id(app, MENU_BLACKOUT, "Beleuchtung aus/an", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Beenden", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &blackout, &quit])?;
 
@@ -38,8 +38,8 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEve
 
         MENU_BLACKOUT => {
             if let Some(state) = app.try_state::<AppState>() {
-                if let Err(err) = state.set_global_effect(Some(urb_core::EffectSettings::off())) {
-                    tracing::warn!("Abschalten fehlgeschlagen: {err}");
+                if let Err(err) = state.toggle_blackout() {
+                    tracing::warn!("Aus- oder Einschalten fehlgeschlagen: {err}");
                 }
             }
         }
