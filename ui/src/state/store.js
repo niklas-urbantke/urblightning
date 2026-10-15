@@ -72,8 +72,29 @@ export function getState() {
   return state;
 }
 
+/** Wie lange eine Erfolgsmeldung stehen bleibt. */
+const SUCCESS_NOTICE_MS = 4000;
+
+/**
+ * Setzt die Hinweiszeile.
+ *
+ * Fehler bleiben stehen, bis sie geschlossen werden: genau dann will man sie
+ * nachlesen. Bestaetigungen verschwinden nach kurzer Zeit von selbst, sonst
+ * stand etwa "Profil gespeichert" bis zur naechsten Aktion da.
+ */
 function setNotice(text, tone = "info") {
-  state.notice = text ? { text, tone } : null;
+  const notice = text ? { text, tone } : null;
+  state.notice = notice;
+
+  if (notice && tone === "success") {
+    setTimeout(() => {
+      // Nur die eigene Meldung entfernen, nicht eine inzwischen neuere
+      if (state.notice === notice) {
+        state.notice = null;
+        emit();
+      }
+    }, SUCCESS_NOTICE_MS);
+  }
 }
 
 /**

@@ -302,7 +302,18 @@ impl Sgm50w {
 
         let block = self.wanted.encode(&self.calibration);
         tracing::debug!("Sharkoon SGM50W: Beleuchtungsblock {block:02x?}");
-        write_flash(&self.transport, lighting::ADDRESS, &block)?;
+        if let Err(err) = write_flash(&self.transport, lighting::ADDRESS, &block) {
+            // Zwischen Pruefung und Schreiben kann die Maus einschlafen, am
+            // Geraet beobachtet als "keine Antwort auf Kommando 0x07". Dann
+            // gilt sie als schlafend, die Aenderung bleibt vorgemerkt. Ein
+            // Fehler ist es nur, wenn sie wach ist und trotzdem ablehnt.
+            if matches!(is_linked(&self.transport), Ok(true)) {
+                return Err(err);
+            }
+            self.asleep_since = Some(Instant::now());
+            tracing::debug!("Sharkoon SGM50W beim Schreiben eingeschlafen, später erneut");
+            return Ok(false);
+        }
 
         self.written = Some(block);
         self.write_at = None;

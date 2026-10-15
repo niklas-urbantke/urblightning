@@ -178,10 +178,14 @@ fn run(
                 // Gelegenheit, sie abzugeben
                 failures.extend(engine.flush());
                 let external = engine.take_external_changes();
+                // Auch veroeffentlichen, wenn ein frueherer Fehler sich erledigt
+                // hat. Sonst stand er in der Oberflaeche, bis zufaellig ein
+                // neuer Auftrag kam.
+                let stale_failures = !snapshot.lock().failures.is_empty();
                 if !external.is_empty() {
                     snapshot.lock().external_changes.extend(external);
                     publish(&snapshot, &engine, failures);
-                } else if !failures.is_empty() {
+                } else if !failures.is_empty() || stale_failures {
                     publish(&snapshot, &engine, failures);
                 }
             }

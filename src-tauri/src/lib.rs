@@ -13,7 +13,8 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 
-/// Ereignis an die Oberflaeche, wenn ein Geraet selbst umgestellt wurde.
+/// Ereignis an die Oberflaeche, wenn ein Geraet selbst umgestellt wurde oder
+/// sich seine Fehlermeldung geaendert hat.
 pub const DEVICE_STATE_CHANGED: &str = "device-state-changed";
 
 /// Wie oft nach solchen Aenderungen gesehen wird.
@@ -116,11 +117,29 @@ fn exit_on_signal(app: AppHandle) {
 fn watch_external_changes(app: AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("urblightning-external".to_string())
-        .spawn(move || loop {
-            std::thread::sleep(EXTERNAL_CHANGE_CHECK);
-            let changed = app.state::<state::AppState>().absorb_external_changes();
-            if changed {
-                let _ = app.emit(DEVICE_STATE_CHANGED, ());
+        .spawn(move || {
+            // Was die Oberflaeche zuletzt an Fehlern gesehen haben kann
+            let mut shown_failures = Vec::new();
+            loop {
+                std::thread::sleep(EXTERNAL_CHANGE_CHECK);
+                let state = app.state::<state::AppState>();
+                let changed = state.absorb_external_changes();
+
+                // Fehler entstehen und erledigen sich auch ohne Zutun der
+                // Oberflaeche, etwa wenn eine Maus beim Schreiben einschlaeft
+                // und spaeter nachholt. Die Anzeige soll beidem folgen.
+                let failures: Vec<String> = state
+                    .snapshot()
+                    .failures
+                    .iter()
+                    .map(|failure| format!("{}: {}", failure.device, failure.message))
+                    .collect();
+                let failures_changed = failures != shown_failures;
+                shown_failures = failures;
+
+                if changed || failures_changed {
+                    let _ = app.emit(DEVICE_STATE_CHANGED, ());
+                }
             }
         });
     if let Err(err) = spawned {
