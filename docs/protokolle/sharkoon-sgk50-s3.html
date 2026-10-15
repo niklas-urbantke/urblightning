@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protokoll Sharkoon SKILLER SGK50 S3</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>Sharkoon SKILLER SGK50 S3</h1>
+    <p class="untertitel">Tastatur mit QMK-Firmware, USB 3555:3663, gesteuert über VIA</p>
+    <p class="stand">
+      Stand 15.10.2026. Umgesetzt in <code>crates/urb-drivers/src/qmk/</code> und an
+      der Hardware geprueft.
+    </p>
+
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Die Tastatur laeuft mit QMK, einer quelloffenen Firmware. Sharkoon liefert
+      keine eigene Software, eingestellt wird sie ueber VIA. Beides ist
+      dokumentiert: die Kommandos stehen in <code>quantum/via.h</code> des
+      QMK-Repositorys, die Tastatur selbst unter
+      <code>keyboards/sharkoon/skiller_sgk50_s3</code>, ihre VIA-Definition im
+      Repository <code>the-via/keyboards</code>. Die Firmware von Sharkoon
+      (<code>FW_v4_1_SKILLER_SGK50_S3_240430.hex</code>) liegt auf der
+      Produktseite und laesst sich mit der QMK-Toolbox zurueckspielen.
+    </p>
+    <p>
+      Im QMK-Repository steht die Kennung <code>6332:3663</code>, ausgeliefert
+      wird die Tastatur mit Sharkoons eigener Kennung <code>3555:3663</code>. Die
+      Firmware weicht auch sonst leicht ab, siehe Effekt 45.
+    </p>
+
+    <h2>Schnittstelle</h2>
+    <table>
+      <tr><th>Merkmal</th><th>Wert</th></tr>
+      <tr><td>USB-Kennung</td><td><code>3555:3663</code></td></tr>
+      <tr><td>Rohkanal</td><td>Interface 1, Usage Page <code>0xFF60</code>, Usage <code>0x61</code></td></tr>
+      <tr><td>Berichte</td><td>32 Byte in beide Richtungen, ohne Kennung</td></tr>
+      <tr><td>VIA-Protokoll</td><td class="zahl">12</td></tr>
+      <tr><td>Leuchtdioden</td><td>88, WS2812, Hoechsthelligkeit 110 von 255</td></tr>
+    </table>
+    <p>
+      Die Tastatur beantwortet jede Anfrage mit einem Bericht, der mit demselben
+      Kommando beginnt. Ein unbekanntes Kommando beantwortet sie mit
+      <code>0xFF</code>.
+    </p>
+
+    <h3>Kommandos</h3>
+    <table>
+      <tr><th>Kommando</th><th>Bedeutung</th><th>Stand</th></tr>
+      <tr><td><code>0x01</code></td><td>Version des VIA-Protokolls</td><td>verwendet</td></tr>
+      <tr><td><code>0x07</code></td><td>Wert setzen, nur im Arbeitsspeicher</td><td>verwendet</td></tr>
+      <tr><td><code>0x08</code></td><td>Wert lesen</td><td>verwendet</td></tr>
+      <tr><td><code>0x09</code></td><td>Werte eines Kanals dauerhaft ablegen</td><td>verwendet</td></tr>
+      <tr><td><code>0x06</code></td><td>Tastenbelegung zuruecksetzen</td><td><strong>gesperrt</strong></td></tr>
+      <tr><td><code>0x0A</code></td><td>Einstellungsspeicher loeschen</td><td><strong>gesperrt</strong></td></tr>
+      <tr><td><code>0x0B</code></td><td>Ladeprogramm starten</td><td><strong>gesperrt</strong></td></tr>
+    </table>
+    <div class="warnung">
+      <p>
+        Pakete lassen sich nur aus diesen vier Kommandos bauen, und nur fuer den
+        Kanal der RGB-Matrix. Tastenbelegung, Makros und Speicher fasst
+        urblightning nicht an.
+      </p>
+    </div>
+
+    <h3>Werte der RGB-Matrix, Kanal 3</h3>
+    <table>
+      <tr><th class="zahl">Wert</th><th>Inhalt</th><th>Am Geraet gelesen</th></tr>
+      <tr><td class="zahl">1</td><td>Helligkeit, 0 bis 255, die Firmware skaliert auf 110</td><td class="zahl">255</td></tr>
+      <tr><td class="zahl">2</td><td>Effekt, 0 schaltet ab</td><td class="zahl">1</td></tr>
+      <tr><td class="zahl">3</td><td>Tempo, 0 bis 255</td><td class="zahl">111</td></tr>
+      <tr><td class="zahl">4</td><td>Farbton und Saettigung, je 0 bis 255</td><td>9, 255</td></tr>
+    </table>
+    <p>
+      Farbe und Helligkeit fuehrt die Firmware getrennt. Eine dunkle Farbe
+      schreibt urblightning deshalb als ihren Farbton mit kleinerer Helligkeit.
+      Eine zweite Farbe gibt es nicht: Effekte mit mehreren Farben rechnen sie
+      selbst aus der einen.
+    </p>
+
+    <h2>Effekte</h2>
+    <p>
+      Die Nummer eines Effekts ergibt sich in QMK aus der Reihenfolge in
+      <code>rgb_matrix_effects.inc</code>, gezaehlt werden nur die eingebauten.
+      Die Liste der eingebauten steht in <code>keyboard.json</code>. Daraus
+      ergeben sich die Nummern 0 bis 44, und VIA zeigt dieselben 45 Eintraege in
+      derselben Reihenfolge. Am Geraet bestaetigt mit den Effekten 5 (Atmen), 12
+      (Farbwechsel), 13 (Regenbogen links nach rechts) und 23 (Regentropfen).
+    </p>
+    <p>
+      <strong>Sharkoons Firmware hat eine Nummer mehr.</strong> Ermittelt ohne
+      Hinsehen: eine zu grosse Effektnummer begrenzt QMK auf die hoechste
+      vorhandene, und das war 45. Eigene Effekte haengt QMK hinten an, die
+      Nummern davor bleiben also. Nummer 45 ist nirgends dokumentiert und fehlt
+      auch in VIA. Am Geraet angesehen: es leuchten nur WASD und die
+      Pfeiltasten.
+    </p>
+    <p>
+      Die vollstaendige Liste mit deutschen Namen steht in
+      <code>crates/urb-drivers/src/qmk/effects.rs</code>. Die Oberflaeche zeigt
+      fuer die Tastatur alle 46 als Kacheln. Die allgemeinen Effekte von
+      urblightning bilden auf diese ab: Aus 0, Statisch 1, Atmen 5, Farbwechsel
+      12, Regenbogen 13, Welle 27, Funkeln 23.
+    </p>
+
+    <h2>Arbeitsspeicher und Dauerspeicher</h2>
+    <p>
+      Gesetzt wird wie bei VIA nur im Arbeitsspeicher, schnell und ohne den
+      Speicher der Tastatur zu belasten. „In das Geraet schreiben“ legt die Werte
+      mit <code>0x09</code> dauerhaft ab, sonst gilt nach dem Aus- und Einstecken
+      wieder der gespeicherte Zustand. Mit dem Autostart stellt urblightning den
+      zuletzt verwendeten Zustand bei der Anmeldung ohnehin wieder her.
+    </p>
+
+    <h2>Umstellen an der Tastatur</h2>
+    <p>
+      Ueber Tastenkuerzel mit Fn laesst sich die Beleuchtung auch an der
+      Tastatur umstellen. Der Treiber liest die vier Werte alle drei Sekunden
+      nach und meldet Abweichungen an die Oberflaeche.
+    </p>
+
+    <h2>Werkzeuge</h2>
+    <table>
+      <tr><th>Aufruf</th><th>Zweck</th><th>Schreibt</th></tr>
+      <tr><td><code>via-inspect</code></td><td>Protokollversion und die vier Werte ausgeben</td><td>nein</td></tr>
+      <tr><td><code>via-led</code></td><td>Effekte probehalber zeigen, danach zuruecksetzen</td><td>nur Arbeitsspeicher</td></tr>
+      <tr><td><code>via-maxeffect</code></td><td>hoechste Effektnummer ermitteln</td><td>nur Arbeitsspeicher, kurz</td></tr>
+    </table>
+
+    <h2>Was nicht geht</h2>
+    <p>
+      Einzelne Tasten lassen sich ueber VIA nicht faerben, einen Direktmodus
+      gibt es nicht. Moeglich waere das nur mit einer eigenen QMK-Firmware mit
+      OpenRGB-Unterstuetzung. Das ist bewusst nicht vorgesehen.
+    </p>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Treiber unter
+      <code>crates/urb-drivers/src/qmk/</code>.
+    </p>
+  </body>
+</html>

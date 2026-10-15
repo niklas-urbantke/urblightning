@@ -13,6 +13,7 @@ Geschrieben in Rust mit Tauri. Die Oberflaeche kommt ohne Rahmenwerk aus.
 | Trust GXT 871 ZORA | `145F:0348` | Firmware-Effekte und Direktmodus, 126 Leuchtstellen |
 | Trust GXT 923 YBAR | `145F:030F` | fuenf Firmware-Effekte, dazu DPI-Stufen und Abfragerate |
 | Sharkoon SKILLER SGM50W | `260D:1125` | sieben Firmware-Effekte, liest ihren Zustand, Beleuchtungstaste wird mitverfolgt |
+| Sharkoon SKILLER SGK50 S3 | `3555:3663` | 46 Firmware-Effekte ueber VIA, liest ihren Zustand |
 
 Weitere Geraete lassen sich ergaenzen. Ein neuer Treiber braucht ein Modul und
 einen Eintrag in der Treiberliste, sonst nichts. Der Ablauf steht in
@@ -162,7 +163,21 @@ Tastenbelegung und Abfragerate bleiben unberuehrt.
 - Die Farben werden fuer die Leuchtdioden umgerechnet. Grau und Braun gibt es
   auf ihnen trotzdem nicht, sie erscheinen als schwaches Weiss und Orange.
 
-### Eigenheiten der Tastatur
+### Eigenheiten der Sharkoon-Tastatur
+
+Die SGK50 S3 laeuft mit QMK und wird ueber dasselbe Protokoll gesteuert wie
+von VIA. VIA darf dabei gleichzeitig offen sein.
+
+- Alle 46 Effekte ihrer Firmware stehen als Kacheln zur Auswahl, darunter ein
+  Effekt, den VIA nicht anbietet: nur WASD und die Pfeiltasten leuchten.
+- Aenderungen gehen nur in ihren Arbeitsspeicher. „In das Geraet schreiben“
+  legt sie dauerhaft ab, wie „Save“ in VIA.
+- Sie kennt nur eine Farbe. Effekte mit mehreren Farben rechnen die weiteren
+  selbst aus ihr, einzelne Tasten lassen sich nicht faerben.
+- Stellt man die Beleuchtung mit Fn-Kuerzeln an der Tastatur um, springt die
+  Oberflaeche mit.
+
+### Eigenheiten der Trust-Tastatur
 
 Die GXT 871 hat drei Eigenschaften, die in der Oberflaeche sichtbar werden:
 
@@ -291,6 +306,7 @@ Einzelheiten in [docs/protokolle/](docs/protokolle/).
 | [Trust GXT 871 ZORA](docs/protokolle/trust-zora.html) | Tastaturprotokoll und Herkunft der Angaben |
 | [Trust GXT 923 YBAR](docs/protokolle/trust-ybar.html) | Stand der Kenntnis und Weg zur Unterstuetzung |
 | [Sharkoon SKILLER SGM50W](docs/protokolle/sharkoon-sgm50w.html) | Compx-Protokoll, Speicher, Tasten und Ladestation |
+| [Sharkoon SKILLER SGK50 S3](docs/protokolle/sharkoon-sgk50-s3.html) | VIA auf QMK, Werte der RGB-Matrix, Effekte |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | Was fertig ist und was als Naechstes ansteht |
 
 PDF-Fassungen erzeugt `docs/build-pdf.sh`.

@@ -23,6 +23,7 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 | Maus | Trust GXT 923 YBAR | 145F:030F | angesteuert, urblightning fuehrt ihr Profil |
 | Grafikkarte | AMD Radeon RX 9060 XT (Navi 44) | PCI 2d:00.0 | keine Beleuchtung |
 | Maus (zweiter Rechner) | Sharkoon SKILLER SGM50W | 260D:1125 | angesteuert, liest ihren Zustand, Taste wird mitverfolgt |
+| Tastatur (zweiter Rechner) | Sharkoon SKILLER SGK50 S3 | 3555:3663 | angesteuert ueber VIA, 46 Effekte |
 | Ladestation der SGM50W | ohne Bezeichnung | keine | nicht am USB, nicht ansteuerbar |
 
 Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
@@ -207,7 +208,9 @@ unabhaengige Werkzeuge fuer andere Marken und durch stimmende Pruefsummen.
 - Jeder Schreibvorgang geht in den Dauerspeicher. Aenderungen aus der
   Oberflaeche werden wie bei der Trust-Maus 700 Millisekunden gesammelt.
 - Im Funkbetrieb schlaeft die Maus nach wenigen Sekunden ein. Dann antwortet
-  nur der Empfaenger, Speicherzugriffe bleiben unbeantwortet.
+  nur der Empfaenger, Speicherzugriffe bleiben unbeantwortet. Schlaeft sie
+  zwischen Pruefung und Schreiben ein, gilt das nicht als Fehler, die Aenderung
+  wird beim Aufwachen nachgeholt.
 - **Die Beleuchtungstaste** schaltet von sich aus nur Neon, Farbatmen,
   Lauflicht und Fliessen durch und schreibt dabei feste Bloecke mit roter
   Farbe. Auf Statisch, Atmen und Aus aendert sie nichts, meldet den Druck aber
@@ -218,6 +221,27 @@ unabhaengige Werkzeuge fuer andere Marken und durch stimmende Pruefsummen.
 - Den **Schiebeschalter** fuer das Licht meldet die Maus nicht.
 - Die Leuchtdioden brauchen eine Gammakurve, sonst wird Rot mit kleinen
   Beimischungen rosa. Verwendet wird 2,8.
+
+### Sharkoon SKILLER SGK50 S3
+
+**Angesteuert**, am 15.10.2026 an der Hardware geprueft. Vollstaendige Angaben
+in `docs/protokolle/sharkoon-sgk50-s3.html`.
+
+- QMK-Firmware, gesteuert ueber VIA: Rohkanal Usage Page `0xFF60`, 32 Byte,
+  Kommandos `0x01` Version, `0x07` setzen, `0x08` lesen, `0x09` sichern.
+  **Gesperrt:** `0x06` Belegung zuruecksetzen, `0x0A` Speicher loeschen,
+  `0x0B` Ladeprogramm. Nur der Kanal der RGB-Matrix wird angefasst.
+- Vier Werte: Helligkeit, Effekt, Tempo, Farbton und Saettigung. Alle lesbar.
+  Gesetzt wird im Arbeitsspeicher, gesichert auf Wunsch.
+- 46 Effekte. 0 bis 44 aus `keyboard.json` und `rgb_matrix_effects.inc`
+  abgeleitet, deckungsgleich mit VIA. Nummer 45 ist ein Zusatz in Sharkoons
+  Firmware, ermittelt ueber die Begrenzung einer zu grossen Nummer: nur WASD
+  und Pfeiltasten leuchten.
+- Neu im Kern dafuer: Geraete koennen eine eigene Effektliste melden
+  (`DeviceEffect`), ein Effekt kann auf einen Eintrag daraus verweisen
+  (`EffectSettings::device_effect`). Der Planer laesst den Verweis nur beim
+  Geraet stehen, das ihn kennt. Die Oberflaeche zeigt dann statt der
+  allgemeinen Effekte die Kacheln des Geraets.
 
 ## Start, Einstellungen und Autostart
 
@@ -415,3 +439,5 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | Gluehbirne | neues Zeichen der Anwendung statt des Blitzes |
 | Doku Sharkoon | Protokollseite, Roadmap, Hinweise fuer die Arbeit am Repo |
 | Autostart | Einstellungen, Start mit der Anmeldung, Startprofil, eine Instanz |
+| Meldungen | Erfolgsmeldungen verschwinden, erledigte Fehler auch |
+| Sharkoon-Tastatur | VIA auf QMK, eigene Effektlisten der Geraete als Kacheln |

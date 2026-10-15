@@ -15,24 +15,8 @@ Stand: 13.10.2026
 - **Autostart, Hintergrundstart und Startprofil**, am 15.10.2026. Einstellungen
   hinter dem Zahnrad, XDG-Autostart-Eintrag, `--hidden`, nur eine Instanz,
   zuletzt verwendeter Zustand in `last-state.json`.
-
-## 1. Tastatur Sharkoon SKILLER SGK50 S3 (`3555:3663`)
-
-**Aufwand: klein.** Wird heute über VIA gesteuert.
-
-- Die Tastatur hat den Rohkanal von QMK/VIA: Interface mit Usage Page
-  `0xFF60`, Usage `0x61`, 32 Byte rein und raus, am Gerät gelesen. Die
-  udev-Regel `70-sharkoon-via.rules` gibt bereits Zugriff.
-- Das VIA-Protokoll ist offen dokumentiert (QMK-Quelltext, `via.h`). Für die
-  Beleuchtung gibt es fertige Kommandos: `id_custom_set_value` /
-  `id_custom_get_value` mit dem Kanal der RGB-Matrix für Helligkeit, Effekt,
-  Tempo und Farbe, dazu `id_custom_save`.
-- Der Zustand ist **lesbar**, wie bei der Maus. Gesperrt werden muss
-  `id_bootloader_jump`.
-- Offen: welche Effekte die Firmware der SGK50 S3 mitbringt. Die Liste lässt
-  sich aus der VIA-Definition der Tastatur lesen (JSON, in VIA hinterlegt).
-- Einzeltasten-Farben gehen über VIA nicht, nur über eine Firmware mit
-  OpenRGB-Erweiterung. Nicht vorgesehen.
+- **Tastatur SGK50 S3 über VIA**, am 15.10.2026. Alle 46 Effekte der Firmware als
+  Kacheln, Zustand lesbar, Änderungen im Arbeitsspeicher, Sichern auf Wunsch.
 
 ## 2. Mainboard MSI MPG B650 EDGE WIFI (MS-7E10, `1462:7E10`)
 
