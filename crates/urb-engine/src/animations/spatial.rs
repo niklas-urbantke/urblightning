@@ -87,6 +87,7 @@ mod tests {
             speed: 1.0,
             brightness: 1.0,
             direction: Default::default(),
+            device_effect: None,
         }
     }
 

@@ -30,12 +30,33 @@ const SYMBOLS = {
  * Auswahl saehe dann anders aus als das Geraet. Solche Effekte werden deshalb
  * gar nicht erst angeboten. In der Sammelansicht gilt die Einschraenkung nicht.
  *
- * @param {object} options - selected, hardwareEffects, firmwareOnly, onSelect
+ * Bringt das Geraet eine eigene Effektliste mit, stehen statt der
+ * allgemeinen Effekte deren Kacheln da. Die allgemeinen sind darin ohnehin
+ * enthalten, doppelte Kacheln waeren nur verwirrend. Ist ein Effekt nur
+ * allgemein gesetzt, etwa ueber den Schalter fuer alle Geraete, ist die
+ * Hauptkachel dieses Effekts markiert.
+ *
+ * @param {object} options - selected, selectedDeviceEffect, hardwareEffects,
+ *   deviceEffects, firmwareOnly, onSelect, onSelectDeviceEffect
  */
-export function createEffectPicker({ selected, hardwareEffects, firmwareOnly = false, onSelect }) {
+export function createEffectPicker({
+  selected,
+  selectedDeviceEffect = null,
+  hardwareEffects,
+  deviceEffects = [],
+  firmwareOnly = false,
+  onSelect,
+  onSelectDeviceEffect,
+}) {
   const offered = firmwareOnly
     ? EFFECTS.filter((effect) => hardwareEffects.includes(effect.kind))
     : EFFECTS;
+  const tiles =
+    deviceEffects.length > 0
+      ? deviceEffects.map((entry) =>
+          createDeviceOption(entry, isDeviceEffectSelected(entry, selected, selectedDeviceEffect), onSelectDeviceEffect),
+        )
+      : offered.map((effect) => createOption(effect, selected, hardwareEffects, onSelect));
 
   return element("section", {
     className: "card card--glass editor__section",
@@ -46,9 +67,7 @@ export function createEffectPicker({ selected, hardwareEffects, firmwareOnly = f
           element("h3", { className: "section-label", text: "Effekt" }),
           element("div", {
             className: "effect-grid",
-            children: offered.map((effect) =>
-              createOption(effect, selected, hardwareEffects, onSelect),
-            ),
+            children: tiles,
           }),
           element("p", {
             className: "help",
@@ -76,6 +95,34 @@ function createOption(effect, selected, hardwareEffects, onSelect) {
       icon(SYMBOLS[effect.kind] ?? "circle", { size: "sm" }),
       element("span", { text: effect.label }),
       inFirmware ? element("span", { className: "effect__firmware" }) : null,
+    ],
+  });
+
+  toggleClass(button, "is-selected", isSelected);
+  return button;
+}
+
+function isDeviceEffectSelected(entry, selectedKind, selectedId) {
+  if (selectedId !== null) {
+    return entry.id === selectedId;
+  }
+  return entry.primary && entry.kind === selectedKind;
+}
+
+/** Eine Kachel aus der eigenen Effektliste. Alle rechnet die Firmware. */
+function createDeviceOption(entry, isSelected, onSelectDeviceEffect) {
+  const button = element("button", {
+    className: "effect",
+    attrs: {
+      type: "button",
+      "aria-pressed": isSelected ? "true" : "false",
+      title: "Läuft im Gerät",
+    },
+    on: { click: () => onSelectDeviceEffect(entry) },
+    children: [
+      icon(SYMBOLS[entry.kind] ?? "circle", { size: "sm" }),
+      element("span", { text: entry.label }),
+      element("span", { className: "effect__firmware" }),
     ],
   });
 

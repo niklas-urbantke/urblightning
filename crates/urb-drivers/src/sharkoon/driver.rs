@@ -509,6 +509,7 @@ fn build_device_info(product_id: u16, index: usize) -> DeviceInfo {
             always_persistent: true,
             // Das Lauflicht laeuft an der Maus durch alle Farben
             self_colored_effects: vec![EffectKind::Wave],
+            device_effects: Vec::new(),
             min_frame_interval_ms: 0,
             firmware_palette: None,
         },

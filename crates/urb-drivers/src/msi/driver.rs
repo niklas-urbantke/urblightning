@@ -339,6 +339,7 @@ fn build_device_info(product_id: u16, model: &str, index: usize, current: &Confi
             // Gesichert wird nur auf Anweisung, sonst schreibt der Treiber fluechtig
             always_persistent: false,
             self_colored_effects: Vec::new(),
+            device_effects: Vec::new(),
             min_frame_interval_ms: MIN_FRAME_INTERVAL_MS,
             // Das Board nimmt freie Farbwerte an, keine feste Auswahl
             firmware_palette: None,

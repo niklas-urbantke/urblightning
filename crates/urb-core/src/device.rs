@@ -109,6 +109,45 @@ impl Zone {
     }
 }
 
+/// Ein Effekt aus der eigenen Liste eines Geraets.
+///
+/// Manche Firmware kennt weit mehr Effekte als die allgemeine Auswahl von
+/// urblightning, die Tastatur SGK50 S3 etwa sechsundvierzig. Statt sie alle
+/// auf wenige allgemeine abzubilden, meldet der Treiber seine Liste, und die
+/// Oberflaeche bietet sie zusaetzlich an.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeviceEffect {
+    /// Nummer, unter der der Treiber den Effekt kennt.
+    pub id: u16,
+    pub label: String,
+    /// Naechstliegender allgemeiner Effekt. Muss einer der Firmware-Effekte
+    /// des Geraets sein, damit die Planung ihn der Firmware ueberlaesst.
+    pub kind: EffectKind,
+    /// Ob der Effekt die gewaehlte Farbe verwendet.
+    pub uses_color: bool,
+    /// Ob der Effekt das Tempo verwendet.
+    pub uses_speed: bool,
+    /// Ob dies der Eintrag ist, den der Treiber fuer `kind` verwendet.
+    ///
+    /// Ist ein Effekt nur allgemein gesetzt, etwa ueber den Schalter fuer
+    /// alle Geraete, markiert die Oberflaeche diesen Eintrag.
+    #[serde(default)]
+    pub primary: bool,
+}
+
+impl DeviceEffect {
+    pub fn new(id: u16, label: impl Into<String>, kind: EffectKind, uses_color: bool, uses_speed: bool) -> Self {
+        Self { id, label: label.into(), kind, uses_color, uses_speed, primary: false }
+    }
+
+    /// Markiert den Eintrag als den, den der Treiber fuer seinen allgemeinen
+    /// Effekt verwendet.
+    pub fn primary(mut self) -> Self {
+        self.primary = true;
+        self
+    }
+}
+
 /// Was ein Geraet kann. Die Oberflaeche blendet danach Regler aus oder ein.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Capabilities {
@@ -145,6 +184,9 @@ pub struct Capabilities {
     /// statt Felder anzubieten, die nichts bewirken.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub self_colored_effects: Vec<EffectKind>,
+    /// Eigene Effektliste des Geraets, zusaetzlich zur allgemeinen Auswahl.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub device_effects: Vec<DeviceEffect>,
     /// Kuerzester sinnvoller Abstand zwischen zwei Frames im Direktmodus.
     pub min_frame_interval_ms: u32,
     /// Feste Farbauswahl der Firmware, falls sie keine freien Farbwerte annimmt.
@@ -170,6 +212,7 @@ impl Default for Capabilities {
             persistent: false,
             always_persistent: false,
             self_colored_effects: Vec::new(),
+            device_effects: Vec::new(),
             min_frame_interval_ms: 33,
             firmware_palette: None,
         }
@@ -208,6 +251,11 @@ impl DeviceInfo {
 
     pub fn total_led_count(&self) -> usize {
         self.zones.iter().map(|zone| zone.led_count).sum()
+    }
+
+    /// Der Eintrag aus der eigenen Effektliste, falls es ihn gibt.
+    pub fn device_effect(&self, id: u16) -> Option<&DeviceEffect> {
+        self.capabilities.device_effects.iter().find(|effect| effect.id == id)
     }
 
     pub fn supports_hardware(&self, effect: EffectKind) -> bool {

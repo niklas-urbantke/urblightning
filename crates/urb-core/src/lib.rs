@@ -18,7 +18,7 @@ pub mod profile;
 pub mod setting;
 
 pub use color::{Hsv, Rgb};
-pub use device::{Capabilities, DeviceId, DeviceInfo, DeviceKind, Zone, ZoneKind};
+pub use device::{Capabilities, DeviceEffect, DeviceId, DeviceInfo, DeviceKind, Zone, ZoneKind};
 pub use effect::{Direction, EffectKind, EffectSettings};
 pub use error::{Error, Result};
 pub use frame::{DeviceFrame, ZoneFrame};

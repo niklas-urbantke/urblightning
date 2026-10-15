@@ -14,6 +14,7 @@
 
 pub mod driver;
 pub mod msi;
+pub mod qmk;
 pub mod registry;
 pub mod sharkoon;
 pub mod transport;

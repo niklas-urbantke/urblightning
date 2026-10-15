@@ -127,6 +127,14 @@ pub struct EffectSettings {
     /// Helligkeit von 0.0 bis 1.0.
     pub brightness: f32,
     pub direction: Direction,
+    /// Ein Effekt aus der eigenen Liste des Geraets, siehe
+    /// `Capabilities::device_effects`.
+    ///
+    /// Ohne Angabe gilt `kind`. Mit Angabe beschreibt `kind` nur den
+    /// naechstliegenden allgemeinen Effekt, fuer Geraete, die den eigenen
+    /// nicht kennen, und fuer die Regler der Oberflaeche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_effect: Option<u16>,
 }
 
 impl Default for EffectSettings {
@@ -137,6 +145,7 @@ impl Default for EffectSettings {
             speed: 0.5,
             brightness: 1.0,
             direction: Direction::Forward,
+            device_effect: None,
         }
     }
 }
@@ -192,6 +201,7 @@ mod tests {
             speed: 4.0,
             brightness: -1.0,
             direction: Direction::Forward,
+            device_effect: None,
         }
         .normalized();
 

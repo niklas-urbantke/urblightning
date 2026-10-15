@@ -8,6 +8,7 @@ use urb_core::{DeviceId, DeviceInfo, EffectSettings, Error, Result};
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
 use crate::msi::MysticLightFactory;
+use crate::qmk::ViaKeyboardFactory;
 use crate::sharkoon::SharkoonMouseFactory;
 use crate::trust::{TrustKeyboardFactory, TrustMouseFactory};
 
@@ -21,6 +22,7 @@ pub fn factories() -> Vec<Box<dyn DriverFactory>> {
         Box::new(TrustKeyboardFactory),
         Box::new(TrustMouseFactory),
         Box::new(SharkoonMouseFactory),
+        Box::new(ViaKeyboardFactory),
     ]
 }
 

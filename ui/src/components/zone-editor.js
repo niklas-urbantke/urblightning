@@ -68,6 +68,11 @@ export function createZoneEditor() {
       ? null
       : state.devices.find((entry) => entry.id === state.selection.device);
     const zone = device?.zones.find((entry) => entry.index === state.selection.zoneIndex);
+    // Ein Effekt aus der eigenen Liste des Geraets, falls einer gewaehlt ist
+    const deviceEffect =
+      effect.device_effect != null
+        ? device?.capabilities.device_effects?.find((entry) => entry.id === effect.device_effect)
+        : null;
 
     replaceChildren(
       root,
@@ -75,14 +80,18 @@ export function createZoneEditor() {
       device?.note ? createDeviceNote(device.note) : null,
       createEffectPicker({
         selected: effect.kind,
+        selectedDeviceEffect: deviceEffect ? deviceEffect.id : null,
         // In der Sammelansicht gibt es kein einzelnes Geraet, dessen Firmware
         // gemeint waere, deshalb bleibt die Kennzeichnung dort leer
         hardwareEffects: device?.capabilities.hardware_effects ?? [],
+        deviceEffects: device?.capabilities.device_effects ?? [],
         firmwareOnly: device ? !device.capabilities.direct_mode : false,
-        onSelect: (kind) => actions.updateEffect({ kind }),
+        onSelect: (kind) => actions.updateEffect({ kind, device_effect: null }),
+        onSelectDeviceEffect: (entry) =>
+          actions.updateEffect({ kind: entry.kind, device_effect: entry.id }),
       }),
-      createColorSection(effect, device),
-      createSliderSection(effect),
+      createColorSection(effect, device, deviceEffect),
+      createSliderSection(effect, deviceEffect),
       zone?.resizable ? createLengthSection(device, zone) : null,
       // Einstellungen des Geraets, etwa DPI-Stufen. Stehen unter der
       // Beleuchtung, weil sie seltener gebraucht werden.
@@ -153,11 +162,16 @@ function section(heading, children, variant = "") {
   });
 }
 
-function createColorSection(effect, device) {
+function createColorSection(effect, device, deviceEffect) {
   // Manche Firmware erzeugt bei einem Effekt ihre Farben selbst, obwohl er
-  // anderswo Farben verwendet. Dann gibt es nichts auszuwaehlen.
+  // anderswo Farben verwendet. Dann gibt es nichts auszuwaehlen. Ein Effekt
+  // aus der eigenen Liste des Geraets sagt selbst, ob er eine Farbe nimmt.
   const selfColored = device?.capabilities.self_colored_effects?.includes(effect.kind);
-  const slots = selfColored ? 0 : effectMeta(effect.kind).colorSlots;
+  const slots = deviceEffect
+    ? Number(deviceEffect.uses_color)
+    : selfColored
+      ? 0
+      : effectMeta(effect.kind).colorSlots;
 
   if (slots === 0) {
     return section("Farben", [
@@ -199,8 +213,8 @@ function createColorSection(effect, device) {
   ]);
 }
 
-function createSliderSection(effect) {
-  const animated = ANIMATED.includes(effect.kind);
+function createSliderSection(effect, deviceEffect) {
+  const animated = deviceEffect ? deviceEffect.uses_speed : ANIMATED.includes(effect.kind);
   const spatial = SPATIAL.includes(effect.kind);
 
   return section("Regler", [

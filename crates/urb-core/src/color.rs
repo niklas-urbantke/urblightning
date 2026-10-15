@@ -88,6 +88,32 @@ impl Hsv {
         Self::new(hue, 1.0, 1.0)
     }
 
+    /// Zerlegt eine Farbe in Farbton, Saettigung und Hellwert.
+    ///
+    /// Gebraucht von Firmware, die Farben als Farbton und Saettigung annimmt
+    /// und die Helligkeit getrennt fuehrt, etwa QMK. Bei Grau ist der Farbton
+    /// bedeutungslos und wird als null gemeldet.
+    pub fn from_rgb(color: Rgb) -> Self {
+        let r = f32::from(color.r) / 255.0;
+        let g = f32::from(color.g) / 255.0;
+        let b = f32::from(color.b) / 255.0;
+        let max = r.max(g).max(b);
+        let delta = max - r.min(g).min(b);
+
+        let hue = if delta == 0.0 {
+            0.0
+        } else if max == r {
+            60.0 * ((g - b) / delta).rem_euclid(6.0)
+        } else if max == g {
+            60.0 * ((b - r) / delta + 2.0)
+        } else {
+            60.0 * ((r - g) / delta + 4.0)
+        };
+        let saturation = if max == 0.0 { 0.0 } else { delta / max };
+
+        Self::new(hue, saturation, max)
+    }
+
     pub fn to_rgb(self) -> Rgb {
         let h = self.hue.rem_euclid(360.0);
         let s = self.saturation.clamp(0.0, 1.0);
@@ -119,6 +145,16 @@ impl Hsv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hsv_roundtrip_through_rgb() {
+        for color in [Rgb::new(224, 27, 36), Rgb::new(255, 128, 0), Rgb::new(26, 95, 180), Rgb::new(0, 0, 0), Rgb::new(255, 255, 255)] {
+            assert_eq!(Hsv::from_rgb(color).to_rgb(), color);
+        }
+        let orange = Hsv::from_rgb(Rgb::new(255, 128, 0));
+        assert!((orange.hue - 30.1).abs() < 0.5);
+        assert_eq!(orange.saturation, 1.0);
+    }
 
     #[test]
     fn hex_roundtrip() {

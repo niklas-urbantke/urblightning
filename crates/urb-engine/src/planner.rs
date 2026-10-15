@@ -63,7 +63,7 @@ fn plan_device(device: &DeviceInfo, profile: &Profile) -> Option<DevicePlan> {
         .filter_map(|zone| {
             profile
                 .effect_for(&device.id, zone.index)
-                .map(|effect| (zone.index, effect.clone()))
+                .map(|effect| (zone.index, own_effects_only(device, effect.clone())))
         })
         .collect();
 
@@ -82,6 +82,20 @@ fn plan_device(device: &DeviceInfo, profile: &Profile) -> Option<DevicePlan> {
     };
 
     Some(DevicePlan { device: device.id.clone(), mode, zones })
+}
+
+/// Laesst einen Verweis auf die eigene Effektliste nur fuer das Geraet stehen,
+/// das ihn kennt.
+///
+/// Ein solcher Verweis kann bei einem anderen Geraet landen, etwa wenn alle
+/// Geraete gemeinsam geschaltet werden. Dann gilt dort der allgemeine Effekt.
+fn own_effects_only(device: &DeviceInfo, mut effect: EffectSettings) -> EffectSettings {
+    if let Some(id) = effect.device_effect {
+        if device.device_effect(id).is_none() {
+            effect.device_effect = None;
+        }
+    }
+    effect
 }
 
 /// Waehlt den Modus fuer ein Geraet.
@@ -154,6 +168,21 @@ mod tests {
 
     fn effect(kind: EffectKind) -> EffectSettings {
         EffectSettings { kind, ..Default::default() }
+    }
+
+    #[test]
+    fn foreign_device_effects_fall_back_to_the_general_effect() {
+        let mut keyboard = device("tastatur", vec![EffectKind::Static, EffectKind::Breathing], false);
+        keyboard.capabilities.device_effects =
+            vec![urb_core::DeviceEffect::new(23, "Regentropfen", EffectKind::Breathing, true, true)];
+        let mouse = device("maus", vec![EffectKind::Static, EffectKind::Breathing], false);
+
+        let effect = EffectSettings { device_effect: Some(23), ..effect(EffectKind::Breathing) };
+        let plans = plan(&[keyboard, mouse], &Profile::synced("Alles", effect));
+
+        assert_eq!(plans[0].zones[0].1.device_effect, Some(23));
+        assert_eq!(plans[1].zones[0].1.device_effect, None);
+        assert_eq!(plans[1].zones[0].1.kind, EffectKind::Breathing);
     }
 
     #[test]
