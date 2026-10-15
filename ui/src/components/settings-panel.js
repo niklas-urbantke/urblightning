@@ -1,0 +1,127 @@
+/**
+ * Die Einstellungen der Anwendung: Start mit der Anmeldung, Startprofil und
+ * Verhalten des Fensters.
+ *
+ * Steht im rechten Bereich anstelle des Editors. Geoeffnet und geschlossen
+ * wird sie ueber das Zahnrad in der Kopfzeile, die Wahl einer Zone links
+ * kehrt ebenfalls zum Editor zurueck.
+ */
+
+import { actions } from "../state/store.js";
+import { element } from "../util/dom.js";
+import { icon } from "../util/icon.js";
+
+export function createSettingsPanel(state) {
+  const settings = state.settings ?? {};
+
+  return [
+    createHeading(),
+    section("Start", [
+      settingsRow(
+        createSwitch("Mit der Anmeldung starten", state.autostart, (enabled) =>
+          actions.setAutostart(enabled),
+        ),
+        "urblightning startet bei jeder Anmeldung und stellt die Beleuchtung wieder her. " +
+          "Dafür wird ein Eintrag unter ~/.config/autostart angelegt.",
+      ),
+      settingsRow(
+        createSwitch("Im Hintergrund starten", settings.start_hidden, (enabled) =>
+          actions.saveSettings({ start_hidden: enabled }),
+        ),
+        "Beim Start mit der Anmeldung erscheint nur das Symbol in der Leiste, kein Fenster. " +
+          "Ein Klick auf das Symbol oder ein Start aus dem Menü öffnet es.",
+      ),
+      settingsRow(
+        createStartupProfile(state, settings),
+        "Ohne eigenes Startprofil kommt der Zustand zurück, der beim Beenden eingestellt war.",
+      ),
+    ]),
+    section("Fenster", [
+      settingsRow(
+        createSwitch("Schließen legt die App in die Leiste", settings.minimize_to_tray, (enabled) =>
+          actions.saveSettings({ minimize_to_tray: enabled }),
+        ),
+        "Sonst beendet das Schließen die App. Effekte, die urblightning selbst rechnet, enden dann.",
+      ),
+    ]),
+  ];
+}
+
+function createHeading() {
+  return element("div", {
+    className: "editor__header settings__header",
+    children: [
+      element("div", {
+        children: [
+          element("h2", { className: "editor__title", text: "Einstellungen" }),
+          element("p", { className: "editor__subtitle", text: "Start und Fenster" }),
+        ],
+      }),
+      element("button", {
+        className: "btn btn--ghost",
+        attrs: { type: "button" },
+        on: { click: () => actions.closeSettings() },
+        children: [icon("arrow-left", { size: "sm" }), element("span", { text: "Zurück" })],
+      }),
+    ],
+  });
+}
+
+function createStartupProfile(state, settings) {
+  const current = settings.startup_profile ?? "";
+
+  return element("label", {
+    className: "control-row",
+    children: [
+      element("span", { className: "control-row__label", text: "Startprofil" }),
+      element("select", {
+        className: "select",
+        on: {
+          change: (event) => actions.saveSettings({ startup_profile: event.target.value || null }),
+        },
+        children: [
+          element("option", {
+            text: "Zuletzt verwendeter Zustand",
+            attrs: { value: "", selected: current === "" },
+          }),
+          ...state.profileNames.map((name) =>
+            element("option", { text: name, attrs: { value: name, selected: name === current } }),
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+function createSwitch(label, checked, onChange) {
+  return element("label", {
+    className: "switch",
+    children: [
+      element("input", {
+        attrs: { type: "checkbox", checked: Boolean(checked) || null },
+        on: { change: (event) => onChange(event.target.checked) },
+      }),
+      element("span", { className: "switch__track" }),
+      element("span", { text: label }),
+    ],
+  });
+}
+
+function settingsRow(control, help) {
+  return element("div", {
+    className: "settings__row",
+    children: [control, element("p", { className: "help", text: help })],
+  });
+}
+
+function section(heading, children) {
+  return element("section", {
+    className: "card card--glass editor__section",
+    children: [
+      element("div", {
+        className: "card__body",
+        children: [element("h3", { className: "section-label", text: heading }), ...children],
+      }),
+    ],
+  });
+}

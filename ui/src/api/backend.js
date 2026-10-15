@@ -56,4 +56,6 @@ export const backend = {
   getSettings: () => call("get_settings"),
   saveSettings: (settings) => call("save_settings", { settings }),
   configDirectory: () => call("config_directory"),
+  getAutostart: () => call("get_autostart"),
+  setAutostart: (enabled) => call("set_autostart", { enabled }),
 };

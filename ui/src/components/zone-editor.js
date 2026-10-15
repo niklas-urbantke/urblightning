@@ -19,6 +19,7 @@ import {
 } from "./controls.js";
 import { createDeviceSettings } from "./device-settings.js";
 import { createEffectPicker } from "./effect-picker.js";
+import { createSettingsPanel } from "./settings-panel.js";
 
 /** Beschriftung der Farbfelder je Position in der Palette. */
 const COLOR_LABELS = ["Farbe", "Zweite Farbe"];
@@ -34,6 +35,10 @@ export function createZoneEditor() {
   function render(state) {
     if (state.loading) {
       replaceChildren(root, placeholder("search", "Einen Moment", "Geräte werden gesucht."));
+      return;
+    }
+    if (state.view === "settings") {
+      replaceChildren(root, ...createSettingsPanel(state));
       return;
     }
 

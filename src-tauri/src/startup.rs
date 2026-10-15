@@ -35,8 +35,8 @@ pub fn boot() -> Result<AppState> {
 
 /// Waehlt das Profil, mit dem die Anwendung startet.
 ///
-/// Reihenfolge: das zuletzt gewaehlte Profil, sonst der zuletzt verwendete
-/// Zustand, sonst ein leeres Profil.
+/// Reihenfolge: das Startprofil aus den Einstellungen, sonst der zuletzt
+/// verwendete Zustand, sonst ein leeres Profil.
 ///
 /// Das leere Profil setzt nichts. Frueher stand hier ein Sammelprofil, das alle
 /// Geraete blau schaltete, als sichtbare Rueckmeldung beim ersten Start. Da
@@ -45,16 +45,21 @@ pub fn boot() -> Result<AppState> {
 /// Dauerspeicher wie die Maeuse bekamen jedes Mal einen Schreibvorgang und
 /// verloren ihre eigene Einstellung.
 fn initial_profile(store: &ConfigStore, settings: &AppSettings) -> Profile {
-    if let Some(name) = &settings.active_profile {
+    if let Some(name) = &settings.startup_profile {
         match store.load_profile(name) {
             Ok(profile) => return profile,
-            Err(err) => tracing::warn!("Profil {name} nicht ladbar: {err}"),
+            Err(err) => tracing::warn!("Startprofil {name} nicht ladbar: {err}"),
         }
     }
 
-    store
-        .load_profile(SCRATCH_PROFILE_NAME)
-        .unwrap_or_else(|_| Profile::new(SCRATCH_PROFILE_NAME))
+    match store.load_last_state() {
+        Ok(Some(profile)) => profile,
+        Ok(None) => Profile::new(SCRATCH_PROFILE_NAME),
+        Err(err) => {
+            tracing::warn!("Zuletzt verwendeter Zustand nicht lesbar: {err}");
+            Profile::new(SCRATCH_PROFILE_NAME)
+        }
+    }
 }
 
 /// Uebernimmt, was die Geraete selbst ueber ihren Zustand verraten, fuer

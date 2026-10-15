@@ -1,5 +1,6 @@
 /**
- * Die Kopfzeile: Profilauswahl, Speichern, Sammelschalter, Notaus, Theme.
+ * Die Kopfzeile: Profilauswahl, Speichern, Sammelschalter, Notaus, Theme,
+ * Einstellungen.
  */
 
 import { actions, isSynced } from "../state/store.js";
@@ -92,7 +93,12 @@ function createProfileGroup(state, active) {
 function createActionGroup(state) {
   return element("div", {
     className: "app-header__group app-header__group--end",
-    children: [createSyncSwitch(state), createBlackoutButton(), createThemeToggle()],
+    children: [
+      createSyncSwitch(state),
+      createBlackoutButton(),
+      createThemeToggle(),
+      createSettingsButton(state),
+    ],
   });
 }
 
@@ -115,6 +121,21 @@ function createSyncSwitch(state) {
       element("span", { className: "switch__track" }),
       element("span", { text: "Alle gemeinsam" }),
     ],
+  });
+}
+
+function createSettingsButton(state) {
+  const open = state.view === "settings";
+  return element("button", {
+    className: open ? "btn btn--glass is-active" : "btn btn--glass",
+    attrs: {
+      type: "button",
+      title: open ? "Zurück zum Editor" : "Einstellungen",
+      "aria-label": "Einstellungen",
+      "aria-pressed": open ? "true" : "false",
+    },
+    on: { click: () => (open ? actions.closeSettings() : actions.openSettings()) },
+    children: [icon("settings", { size: "sm" })],
   });
 }
 

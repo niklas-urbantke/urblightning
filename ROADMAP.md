@@ -12,6 +12,9 @@ Stand: 13.10.2026
   Kopfzeile, am 13.10.2026.
 - **Auf dem Rechner installiert** unter `~/.local`, mit Menüeintrag. Unter
   NVIDIA setzt die App `WEBKIT_DISABLE_DMABUF_RENDERER` beim Start selbst.
+- **Autostart, Hintergrundstart und Startprofil**, am 15.10.2026. Einstellungen
+  hinter dem Zahnrad, XDG-Autostart-Eintrag, `--hidden`, nur eine Instanz,
+  zuletzt verwendeter Zustand in `last-state.json`.
 
 ## 1. Tastatur Sharkoon SKILLER SGK50 S3 (`3555:3663`)
 
@@ -48,22 +51,6 @@ ARGB-Lüfter an den Board-Anschlüssen.
 - Lüfter: hängen sie an den ARGB-Anschlüssen des Boards, kommen sie damit
   automatisch mit. Hängen sie an einem eigenen Lüfter-Controller, siehe
   Punkt 4.
-
-## 3. Autostart, Hintergrund und Startprofil
-
-**Aufwand: mittel.**
-
-- Schalter in der Oberfläche „Mit der Anmeldung starten“. Umsetzung als
-  XDG-Autostart-Eintrag (`~/.config/autostart/urblightning.desktop`). Kein
-  systemd-Dienst: mit Linger startet `default.target` nur beim Booten, nicht
-  pro Anmeldung.
-- Start im Hintergrund: Aufrufschalter `--hidden`, Fenster bleibt zu, nur das
-  Symbol in der Leiste. Die Leiste gibt es schon.
-- Startprofil: Auswahl in den Einstellungen (`active_profile` existiert
-  bereits in `AppSettings`).
-- Arbeitsprofil selbsttätig sichern, damit „Zuletzt verwendet“ einen
-  Neustart übersteht. Heute wird nur auf Anforderung gespeichert. Dabei auch
-  die gemerkte Farbe der Maus für Statisch und Atmen ablegen.
 
 ## 4. Brücke zu OpenRGB: Grafikkarte, RAM, übrige Geräte
 

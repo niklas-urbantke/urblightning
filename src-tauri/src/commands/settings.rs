@@ -27,3 +27,16 @@ pub fn save_settings(state: State<'_, AppState>, settings: AppSettings) -> Comma
 pub fn config_directory(state: State<'_, AppState>) -> String {
     state.store().paths().root().display().to_string()
 }
+
+/// Ob die Anwendung mit der Anmeldung startet.
+#[tauri::command]
+pub fn get_autostart(state: State<'_, AppState>) -> bool {
+    state.autostart_enabled()
+}
+
+/// Schaltet den Start mit der Anmeldung ein oder aus.
+#[tauri::command]
+pub fn set_autostart(state: State<'_, AppState>, enabled: bool) -> CommandResult<()> {
+    state.set_autostart(enabled)?;
+    Ok(())
+}

@@ -179,9 +179,27 @@ Die GXT 871 hat drei Eigenschaften, die in der Oberflaeche sichtbar werden:
 
 ### Beim Start
 
-Ohne gespeichertes Profil setzt urblightning nichts: jedes Geraet behaelt,
-was es gerade zeigt, und der Schalter fuer alle Geraete steht aus. Geraete,
-die ihren Zustand herausgeben, erscheinen im Editor mit genau diesem Zustand.
+Beim Start kommt der Zustand zurueck, der beim Beenden eingestellt war. Jede
+Aenderung wird dafuer in `~/.config/urblightning/last-state.json` abgelegt,
+getrennt von den gespeicherten Profilen. Gibt es noch keinen, setzt
+urblightning nichts: jedes Geraet behaelt, was es gerade zeigt. Geraete, die
+ihren Zustand herausgeben, erscheinen im Editor mit genau diesem Zustand.
+
+### Einstellungen
+
+Das Zahnrad oben rechts oeffnet die Einstellungen:
+
+- **Mit der Anmeldung starten** legt einen Eintrag unter
+  `~/.config/autostart/` an. Ob der Autostart an ist, liest die Anwendung aus
+  diesem Eintrag selbst.
+- **Im Hintergrund starten**: beim Start mit der Anmeldung erscheint nur das
+  Symbol in der Leiste.
+- **Startprofil**: ein gespeichertes Profil oder der zuletzt verwendete
+  Zustand.
+- **Schliessen legt die App in die Leiste**, statt sie zu beenden.
+
+Es laeuft immer nur eine Instanz. Ein zweiter Start, etwa aus dem Menue,
+waehrend die Anwendung im Hintergrund laeuft, oeffnet nur deren Fenster.
 
 ### Profile
 

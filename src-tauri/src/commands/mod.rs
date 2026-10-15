@@ -36,6 +36,8 @@ macro_rules! command_handlers {
             $crate::commands::settings::get_settings,
             $crate::commands::settings::save_settings,
             $crate::commands::settings::config_directory,
+            $crate::commands::settings::get_autostart,
+            $crate::commands::settings::set_autostart,
         ]
     };
 }

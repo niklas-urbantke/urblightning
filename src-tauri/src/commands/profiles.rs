@@ -43,10 +43,18 @@ pub fn save_profile(state: State<'_, AppState>, name: String) -> CommandResult<(
 pub fn delete_profile(state: State<'_, AppState>, name: String) -> CommandResult<()> {
     state.store().delete_profile(&name)?;
 
-    // Zeigte die Einstellung auf das geloeschte Profil, muss der Verweis weg
+    // Zeigten die Einstellungen auf das geloeschte Profil, muss der Verweis weg
     let mut settings = state.settings();
+    let mut changed = false;
     if settings.active_profile.as_deref() == Some(name.as_str()) {
         settings.active_profile = None;
+        changed = true;
+    }
+    if settings.startup_profile.as_deref() == Some(name.as_str()) {
+        settings.startup_profile = None;
+        changed = true;
+    }
+    if changed {
         state.save_settings(settings)?;
     }
 
@@ -58,8 +66,16 @@ pub fn rename_profile(state: State<'_, AppState>, from: String, to: String) -> C
     state.store().rename_profile(&from, &to)?;
 
     let mut settings = state.settings();
+    let mut changed = false;
     if settings.active_profile.as_deref() == Some(from.as_str()) {
-        settings.active_profile = Some(to);
+        settings.active_profile = Some(to.clone());
+        changed = true;
+    }
+    if settings.startup_profile.as_deref() == Some(from.as_str()) {
+        settings.startup_profile = Some(to);
+        changed = true;
+    }
+    if changed {
         state.save_settings(settings)?;
     }
 

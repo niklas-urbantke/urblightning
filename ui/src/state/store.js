@@ -44,6 +44,11 @@ const state = {
   profile: null,
   profileNames: [],
   settings: null,
+  /** Ob die Anwendung mit der Anmeldung startet. Steht nicht in den
+   * Einstellungen, sondern ergibt sich aus dem Autostart-Eintrag. */
+  autostart: false,
+  /** Was rechts angezeigt wird: der Editor oder die Einstellungen. */
+  view: "editor",
   /** Aktuell bearbeitete Zone, oder null wenn die Sammelansicht aktiv ist. */
   selection: null,
   notice: null,
@@ -78,9 +83,12 @@ function setNotice(text, tone = "info") {
  * Der Hinweis erklaert, was nicht geklappt hat, alles andere bleibt bedienbar.
  */
 async function guard(action) {
+  // Alte Meldungen vor der Aktion wegraeumen, nicht danach. Danach geloescht
+  // verschwand auch jede Erfolgsmeldung, die die Aktion selbst gesetzt hatte:
+  // "Profil gespeichert" kam so nie an.
+  setNotice(null);
   try {
     await action();
-    setNotice(null);
   } catch (error) {
     if (error instanceof BackendError && error.permissionProblem) {
       setNotice(
@@ -96,11 +104,12 @@ async function guard(action) {
 
 /** Liest Geraete, Profil und Einstellungen frisch aus der Anwendung. */
 export async function refresh() {
-  const [overview, profile, profileNames, settings] = await Promise.all([
+  const [overview, profile, profileNames, settings, autostart] = await Promise.all([
     backend.listDevices(),
     backend.getWorkingProfile(),
     backend.listProfiles(),
     backend.getSettings(),
+    backend.getAutostart(),
   ]);
 
   state.devices = overview.devices;
@@ -108,6 +117,7 @@ export async function refresh() {
   state.profile = profile;
   state.profileNames = profileNames;
   state.settings = settings;
+  state.autostart = autostart;
   state.loading = false;
 
   // Eine Auswahl auf ein inzwischen abgezogenes Geraet muss verschwinden
@@ -159,6 +169,7 @@ export function currentEffect() {
  */
 export function selectZone(deviceId, zoneIndex) {
   state.selection = { device: deviceId, zoneIndex };
+  state.view = "editor";
 
   if (isSynced()) {
     actions.setSynced(false);
@@ -249,6 +260,35 @@ export const actions = {
     await guard(async () => {
       await backend.persistDevice(deviceId);
       setNotice("Einstellungen im Gerät gespeichert", "success");
+    });
+  },
+
+  openSettings() {
+    state.view = "settings";
+    emit();
+  },
+
+  closeSettings() {
+    state.view = "editor";
+    emit();
+  },
+
+  /** Speichert einzelne Einstellungen, alle uebrigen bleiben, wie sie sind. */
+  async saveSettings(changes) {
+    await guard(async () => {
+      await backend.saveSettings({ ...state.settings, ...changes });
+      await refresh();
+    });
+  },
+
+  async setAutostart(enabled) {
+    await guard(async () => {
+      await backend.setAutostart(enabled);
+      await refresh();
+      setNotice(
+        enabled ? "Startet ab jetzt mit der Anmeldung" : "Startet nicht mehr mit der Anmeldung",
+        "success",
+      );
     });
   },
 

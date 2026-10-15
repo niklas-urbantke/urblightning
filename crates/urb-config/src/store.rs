@@ -43,6 +43,20 @@ impl ConfigStore {
         json_file::write(&self.paths.settings_file(), settings)
     }
 
+    // Zuletzt verwendeter Zustand
+
+    /// Der Zustand, den die Anwendung zuletzt eingestellt hatte, falls einer
+    /// abgelegt ist.
+    pub fn load_last_state(&self) -> Result<Option<Profile>> {
+        Ok(json_file::read::<Profile>(&self.paths.last_state_file())?.map(Profile::normalized))
+    }
+
+    /// Legt den aktuellen Zustand ab. Wird bei jeder Aenderung gerufen, damit
+    /// er einen Neustart uebersteht, ohne dass ein Profil gespeichert wurde.
+    pub fn save_last_state(&self, profile: &Profile) -> Result<()> {
+        json_file::write(&self.paths.last_state_file(), profile)
+    }
+
     // Profile
 
     /// Namen aller gespeicherten Profile, alphabetisch sortiert.
@@ -121,6 +135,18 @@ mod tests {
     fn settings_fall_back_to_defaults() {
         let (_dir, store) = store();
         assert_eq!(store.load_settings().unwrap(), AppSettings::default());
+    }
+
+    #[test]
+    fn last_state_is_kept_apart_from_the_profiles() {
+        let (_dir, store) = store();
+        assert_eq!(store.load_last_state().unwrap(), None);
+
+        let state = Profile::synced("Zuletzt verwendet", EffectSettings::solid(Rgb::new(1, 2, 3)));
+        store.save_last_state(&state).unwrap();
+
+        assert_eq!(store.load_last_state().unwrap(), Some(state));
+        assert!(store.list_profiles().unwrap().is_empty());
     }
 
     #[test]

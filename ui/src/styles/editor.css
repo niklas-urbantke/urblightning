@@ -21,6 +21,33 @@
     margin-bottom: var(--space-5);
   }
 
+  /* Einstellungen */
+
+  /* Geoeffnete Einstellungen markieren das Zahnrad in der Kopfzeile */
+  .btn.is-active {
+    border-color: var(--color-accent-line);
+    background-color: var(--color-accent-soft);
+  }
+
+  .settings__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .settings__row {
+    margin-bottom: var(--space-4);
+  }
+
+  .settings__row:last-child {
+    margin-bottom: 0;
+  }
+
+  .settings__row .help {
+    margin: var(--space-1) 0 0;
+  }
+
   /* Schaltflaechen unter einem erklaerenden Absatz brauchen Luft nach oben */
   .editor__actions {
     margin-top: var(--space-3);

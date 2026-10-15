@@ -23,22 +23,42 @@ const EXTERNAL_CHANGE_CHECK: Duration = Duration::from_secs(1);
 pub fn run() {
     init_tracing();
 
-    let state = match startup::boot() {
-        Ok(state) => state,
-        Err(err) => {
-            // Ohne Zustand gibt es nichts anzuzeigen. Die Meldung geht auf die
-            // Standardfehlerausgabe, weil zu diesem Zeitpunkt noch kein
-            // Fenster existiert, das sie darstellen koennte.
-            eprintln!("urblightning konnte nicht starten: {err}");
-            std::process::exit(1);
-        }
-    };
+    // Mit dem Autostart startet die Anwendung ohne Fenster, nur in der Leiste
+    let hidden = std::env::args().any(|argument| argument == urb_config::HIDDEN_ARGUMENT);
 
     tauri::Builder::default()
+        // Muss als Erstes stehen: es beendet einen zweiten Start und holt
+        // stattdessen das Fenster der ersten Instanz nach vorn. Ein zweiter
+        // Autostart bleibt dabei unsichtbar.
+        .plugin(tauri_plugin_single_instance::init(|app, arguments, _directory| {
+            if !arguments.iter().any(|argument| argument == urb_config::HIDDEN_ARGUMENT) {
+                tray::show_window(app);
+            }
+        }))
         .plugin(tauri_plugin_opener::init())
-        .manage(state)
-        .setup(|app| {
+        .setup(move |app| {
+            // Geraete und Effektmaschine erst hier, nach der Pruefung auf eine
+            // laufende Instanz. Vorher hatte ein zweiter Start schon alle
+            // Geraete geoeffnet und das Startprofil geschrieben, bevor er sich
+            // wieder beendete, am Geraet nachvollzogen.
+            let state = match startup::boot() {
+                Ok(state) => state,
+                Err(err) => {
+                    // Ohne Zustand gibt es nichts anzuzeigen. Die Meldung geht
+                    // auf die Standardfehlerausgabe, weil noch kein Fenster
+                    // sichtbar ist, das sie darstellen koennte.
+                    eprintln!("urblightning konnte nicht starten: {err}");
+                    std::process::exit(1);
+                }
+            };
+            app.manage(state);
+
             tray::install(app.handle())?;
+            // Das Fenster ist in der Konfiguration unsichtbar angelegt, damit
+            // es beim Start im Hintergrund nicht kurz aufblitzt
+            if !hidden {
+                tray::show_window(app.handle());
+            }
             watch_external_changes(app.handle().clone());
             exit_on_signal(app.handle().clone());
             Ok(())
@@ -54,7 +74,11 @@ pub fn run() {
             // stehen, und die Maus behielte einen Modus, den ihre Taste
             // nicht weiterschaltet.
             if let RunEvent::Exit = event {
-                app.state::<state::AppState>().shutdown();
+                // Fehlt der Zustand, hat sich eine zweite Instanz vor dem
+                // Hochfahren beendet und nichts geoeffnet
+                if let Some(state) = app.try_state::<state::AppState>() {
+                    state.shutdown();
+                }
             }
         });
 }

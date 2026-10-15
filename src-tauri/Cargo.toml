@@ -30,6 +30,9 @@ urb-engine = { workspace = true }
 
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
+# Laeuft die Anwendung schon im Hintergrund, holt ein zweiter Start nur ihr
+# Fenster nach vorn. Zwei Instanzen wuerden sich um die Geraete streiten.
+tauri-plugin-single-instance = "2"
 # Abmelden und Herunterfahren beenden die Anwendung mit einem Signal. Ohne
 # Behandlung bricht sie sofort ab, ohne die Geraete freizugeben.
 signal-hook = "0.3"

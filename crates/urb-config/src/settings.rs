@@ -26,8 +26,17 @@ impl Default for OpenRgbBridgeSettings {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
-    /// Profil, das beim Start angewendet wird.
+    /// Profil, das zuletzt in der Kopfzeile gewaehlt oder gespeichert wurde.
     pub active_profile: Option<String>,
+    /// Profil, das beim Start angewendet wird. Ohne Angabe gilt der zuletzt
+    /// verwendete Zustand.
+    ///
+    /// Getrennt von `active_profile`: wer tagsueber ein Profil auswaehlt, will
+    /// damit nicht zwangslaeufig festlegen, womit der Rechner morgens startet.
+    pub startup_profile: Option<String>,
+    /// Beim Start ueber den Autostart nur das Symbol in der Leiste zeigen,
+    /// kein Fenster.
+    pub start_hidden: bool,
     /// Beim Start das aktive Profil sofort auf die Hardware schreiben.
     pub apply_on_start: bool,
     /// Fenster schliessen legt die Anwendung nur ins Systemabschnitt der Leiste.
@@ -43,6 +52,8 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             active_profile: None,
+            startup_profile: None,
+            start_hidden: true,
             apply_on_start: true,
             minimize_to_tray: true,
             blackout_on_exit: false,

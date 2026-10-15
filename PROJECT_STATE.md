@@ -219,6 +219,30 @@ unabhaengige Werkzeuge fuer andere Marken und durch stimmende Pruefsummen.
 - Die Leuchtdioden brauchen eine Gammakurve, sonst wird Rot mit kleinen
   Beimischungen rosa. Verwendet wird 2,8.
 
+## Start, Einstellungen und Autostart
+
+Seit 15.10.2026. Einstellungen hinter dem Zahnrad in der Kopfzeile
+(`ui/src/components/settings-panel.js`).
+
+- **Zuletzt verwendeter Zustand:** jede Aenderung am Arbeitsprofil wird in
+  `last-state.json` abgelegt, nicht im Ordner der Profile, sonst erschiene er
+  in deren Auswahl. Beim Start gilt das Startprofil (`startup_profile`), sonst
+  dieser Zustand.
+- `startup_profile` ist getrennt von `active_profile`. Das zweite merkt sich
+  nur, was in der Kopfzeile gewaehlt ist, und legte frueher nebenbei fest,
+  womit die Anwendung startet.
+- **Autostart:** XDG-Eintrag `~/.config/autostart/urblightning.desktop`
+  (`crates/urb-config/src/autostart.rs`). Kein systemd-Dienst, wegen Linger
+  startet die Nutzerinstanz mit dem Booten und nicht mit der Anmeldung. Ob er
+  an ist, ergibt sich aus der Datei. `Exec` zeigt auf die installierte Kopie,
+  der Pfad steht in Anfuehrungszeichen.
+- **Start im Hintergrund:** Aufrufschalter `--hidden`. Das Fenster ist in
+  `tauri.conf.json` unsichtbar angelegt und wird sonst im Setup gezeigt.
+- **Nur eine Instanz** ueber `tauri-plugin-single-instance`. Geraete und
+  Effektmaschine fahren erst im Setup hoch, also nach dieser Pruefung. Vorher
+  hatte ein zweiter Start alle Geraete geoeffnet und das Startprofil
+  geschrieben, bevor er sich beendete.
+
 ## Oberflaeche
 
 Die Gestaltung stammt aus dem Baukasten `urbdesign-basic`, Branch
@@ -285,6 +309,9 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
 - **NVIDIA und WebKitGTK:** `Failed to create GBM buffer`, das Fenster kann
   leer bleiben. Abhilfe `WEBKIT_DISABLE_DMABUF_RENDERER=1`, setzt
   `src-tauri/src/main.rs` inzwischen selbst, wenn der Treiber geladen ist.
+- **Erfolgsmeldungen erschienen nie.** `guard` in `ui/src/state/store.js`
+  leerte die Hinweiszeile nach jeder erfolgreichen Aktion, also auch die
+  Meldung, die die Aktion gerade gesetzt hatte. Jetzt wird vorher geleert.
 - **Tauri raeumt beim Beenden den verwalteten Zustand nicht ab.** `app.exit`
   beendet den Prozess, ohne `Drop` der Effektmaschine zu durchlaufen, und
   Abmelden oder Herunterfahren schicken ein Signal, das niemand behandelte.
@@ -387,3 +414,4 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | Oberflaeche | Farbwaehler, Regler beim Loslassen, Effekte je Geraet |
 | Gluehbirne | neues Zeichen der Anwendung statt des Blitzes |
 | Doku Sharkoon | Protokollseite, Roadmap, Hinweise fuer die Arbeit am Repo |
+| Autostart | Einstellungen, Start mit der Anmeldung, Startprofil, eine Instanz |

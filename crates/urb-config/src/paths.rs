@@ -35,6 +35,12 @@ impl ConfigPaths {
         self.root.join("settings.json")
     }
 
+    /// Der zuletzt verwendete Zustand. Absichtlich kein Profil im Ordner der
+    /// Profile, sonst erschiene er in deren Auswahlliste.
+    pub fn last_state_file(&self) -> PathBuf {
+        self.root.join("last-state.json")
+    }
+
     pub fn profiles_dir(&self) -> PathBuf {
         self.root.join("profiles")
     }
