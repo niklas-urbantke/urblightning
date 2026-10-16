@@ -53,6 +53,20 @@ const state = {
   selection: null,
   notice: null,
   loading: true,
+  /** Aktualisierung aus dem Repository. */
+  update: {
+    /** Ergebnis der letzten Suche, oder null. */
+    status: null,
+    /** Ob gerade gesucht wird. */
+    checking: false,
+    /** Ob gerade aktualisiert wird, und der zuletzt gemeldete Schritt. */
+    running: false,
+    progress: null,
+    /** Fehler der letzten Suche oder Aktualisierung. */
+    error: null,
+    /** Protokolldatei der Aktualisierung. */
+    log: "",
+  },
 };
 
 const listeners = new Set();
@@ -125,12 +139,13 @@ async function guard(action) {
 
 /** Liest Geraete, Profil und Einstellungen frisch aus der Anwendung. */
 export async function refresh() {
-  const [overview, profile, profileNames, settings, autostart] = await Promise.all([
+  const [overview, profile, profileNames, settings, autostart, update] = await Promise.all([
     backend.listDevices(),
     backend.getWorkingProfile(),
     backend.listProfiles(),
     backend.getSettings(),
     backend.getAutostart(),
+    backend.getUpdateStatus(),
   ]);
 
   state.devices = overview.devices;
@@ -139,6 +154,9 @@ export async function refresh() {
   state.profileNames = profileNames;
   state.settings = settings;
   state.autostart = autostart;
+  state.update.status = update.status ?? state.update.status;
+  state.update.running = update.running;
+  state.update.log = update.log;
   state.loading = false;
 
   // Eine Auswahl auf ein inzwischen abgezogenes Geraet muss verschwinden
@@ -151,6 +169,34 @@ export async function refresh() {
 
 export function findDevice(deviceId) {
   return state.devices.find((device) => device.id === deviceId) ?? null;
+}
+
+/** Ob es eine Aktualisierung gibt, die sich auch installieren liesse. */
+export function updateAvailable() {
+  const status = state.update.status;
+  if (!status) return false;
+  return (status.behind > 0 || status.target !== status.branch) && !status.dirty && status.ahead === 0;
+}
+
+/** Ergebnis einer Suche, auch der selbsttaetigen im Hintergrund. */
+export function onUpdateStatus(status) {
+  state.update.status = status;
+  emit();
+}
+
+/** Ein Schritt der laufenden Aktualisierung. */
+export function onUpdateProgress(progress) {
+  state.update.running = true;
+  state.update.progress = progress;
+  emit();
+}
+
+/** Die Aktualisierung ist gescheitert. Bei Erfolg startet die App neu. */
+export function onUpdateFailed(message) {
+  state.update.running = false;
+  state.update.progress = null;
+  state.update.error = message;
+  emit();
 }
 
 /** Ob gerade alle Geraete gemeinsam eingestellt werden. */
@@ -311,6 +357,40 @@ export const actions = {
         "success",
       );
     });
+  },
+
+  async checkForUpdate() {
+    state.update.checking = true;
+    state.update.error = null;
+    emit();
+    try {
+      state.update.status = await backend.checkForUpdate();
+    } catch (error) {
+      state.update.error = error.message;
+    }
+    state.update.checking = false;
+    emit();
+  },
+
+  /** Waehlt den Branch, von dem aktualisiert wird, und sucht dort. */
+  async selectUpdateBranch(branch) {
+    // Der ausgecheckte Branch wird nicht gespeichert, damit ein spaeterer
+    // Wechsel im Ordner selbst nicht von einer alten Wahl uebersteuert wird
+    const installed = state.update.status?.branch;
+    await actions.saveSettings({ update_branch: branch === installed ? null : branch });
+    await actions.checkForUpdate();
+  },
+
+  async installUpdate() {
+    state.update.error = null;
+    state.update.running = true;
+    state.update.progress = null;
+    emit();
+    try {
+      await backend.installUpdate();
+    } catch (error) {
+      onUpdateFailed(error.message);
+    }
   },
 
   dismissNotice() {

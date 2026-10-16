@@ -26,6 +26,9 @@ Stand: 16.10.2026
   Firmware-Effekte und Direktmodus. Der OpenRGB-Autostart ist dafür
   abgeschaltet.
 - **„Alles aus“ schaltet auch wieder an**, am 16.10.2026.
+- **Aktualisierung aus dem Repository**, am 16.10.2026. Branch wählbar, Suche
+  selbsttätig, Installation auf Klick mit Bau und Neustart. Releases gibt es
+  keine, gezogen wird direkt aus dem Repository.
 
 ## 4. Brücke zu OpenRGB: übrige Geräte
 
@@ -41,19 +44,6 @@ Boards, der RAM hat einen eigenen Treiber.
 - Doppelbelegung vermeiden: Geräte mit eigenem Treiber in urblightning
   (Board, RAM, Mäuse, Tastatur) in OpenRGB ausblenden oder hier überspringen.
   Zwei Programme am selben SMBus stören sich nachweislich.
-
-## 5. Selbsttätige Aktualisierung
-
-**Aufwand: mittel bis groß.** Hängt davon ab, woher Aktualisierungen kommen.
-
-- Tauri bringt ein Update-Modul mit (`tauri-plugin-updater`). Es braucht
-  signierte Pakete an einer festen Adresse, praktisch Releases in einem
-  eigenen Fork auf GitHub mit einem Ablauf, der baut und signiert. Den gibt es
-  noch nicht, AppImage und Debian-Paket sind nur vorbereitet.
-- Einfachere Alternative für den eigenen Rechner: Knopf „Aktualisieren“, der
-  `git pull`, Bau und `packaging/desktop/install.sh` anstößt.
-- Entscheidung nötig: eigener Fork auf GitHub ja oder nein, und ob Niklas'
-  Repo die Quelle bleiben soll.
 
 ## 6. Möglichst viele gängige RGB-Geräte
 

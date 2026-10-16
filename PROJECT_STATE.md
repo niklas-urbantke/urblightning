@@ -304,6 +304,16 @@ Seit 15.10.2026. Einstellungen hinter dem Zahnrad in der Kopfzeile
   den vorherigen (`AppState::toggle_blackout`). Der zweite Klick holt ihn
   zurueck, die Effekte der Zonen bleiben dabei ohnehin im Profil. Nach einem
   Neustart ist der vorherige Sammeleffekt vergessen, dann gelten die Zonen.
+- **Aktualisierung** (`src-tauri/src/update.rs`, seit 16.10.2026): die
+  Anwendung kennt ueber `CARGO_MANIFEST_DIR` den Ordner, aus dem sie gebaut
+  wurde, holt dort mit git den gewaehlten Branch (`update_branch`, ohne Wahl
+  der ausgecheckte), baut wie in `CLAUDE.md` beschrieben, installiert und
+  startet neu. Nur `--ff-only`. Ungesicherte Aenderungen oder ungepushte
+  Commits blockieren. Gesucht wird eine Minute nach dem Start und alle sechs
+  Stunden (`check_for_updates`), installiert nur auf Klick. Ausgabe der
+  Werkzeuge in `update.log` im Ordner der Einstellungen. Der Neustart wartet in
+  einer kleinen Shell, bis der alte Prozess weg ist, sonst beendete die
+  Einzelinstanz-Pruefung den neuen.
 - **Nur eine Instanz** ueber `tauri-plugin-single-instance`. Geraete und
   Effektmaschine fahren erst im Setup hoch, also nach dieser Pruefung. Vorher
   hatte ein zweiter Start alle Geraete geoeffnet und das Startprofil
@@ -516,3 +526,4 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | RAM-Kennung | verstuemmelte Kennung beim gleichzeitigen Zugriff erneut lesen |
 | Fensterleiste | unter NVIDIA ueber X11, leere Hinweisleiste behoben |
 | Doku Mainboard und RAM | Protokollseiten, Projektstand, Roadmap, udev-Regel fuer den SMBus |
+| Aktualisierung | aus dem Repository, Branch waehlbar, Bau und Neustart auf Klick |

@@ -1,13 +1,13 @@
 /**
- * Die Einstellungen der Anwendung: Start mit der Anmeldung, Startprofil und
- * Verhalten des Fensters.
+ * Die Einstellungen der Anwendung: Start mit der Anmeldung, Startprofil,
+ * Verhalten des Fensters und Aktualisierung.
  *
  * Steht im rechten Bereich anstelle des Editors. Geoeffnet und geschlossen
  * wird sie ueber das Zahnrad in der Kopfzeile, die Wahl einer Zone links
  * kehrt ebenfalls zum Editor zurueck.
  */
 
-import { actions } from "../state/store.js";
+import { actions, updateAvailable } from "../state/store.js";
 import { element } from "../util/dom.js";
 import { icon } from "../util/icon.js";
 
@@ -44,7 +44,150 @@ export function createSettingsPanel(state) {
         "Sonst beendet das Schließen die App. Effekte, die urblightning selbst rechnet, enden dann.",
       ),
     ]),
+    createUpdateSection(state, settings),
   ];
+}
+
+/**
+ * Aktualisierung aus dem Repository: Branch waehlen, suchen, installieren.
+ *
+ * Installiert wird nur auf Klick. Das dauert einige Minuten und startet die
+ * Anwendung neu.
+ */
+function createUpdateSection(state, settings) {
+  const update = state.update;
+  const status = update.status;
+  const busy = update.running || update.checking;
+
+  const rows = [
+    settingsRow(
+      createSwitch("Regelmäßig nach Aktualisierungen suchen", settings.check_for_updates, (enabled) =>
+        actions.saveSettings({ check_for_updates: enabled }),
+      ),
+      "Eine Minute nach dem Start und danach alle sechs Stunden. Installiert wird nur auf Klick.",
+    ),
+  ];
+
+  if (status) {
+    rows.push(settingsRow(createBranchSelect(status, busy), `Repository: ${status.source}`));
+  }
+
+  rows.push(element("div", { className: "settings__row", children: describeUpdate(update) }));
+
+  rows.push(
+    element("div", {
+      className: "editor__actions settings__actions",
+      children: [
+        element("button", {
+          className: "btn btn--glass",
+          attrs: { type: "button", disabled: busy || null },
+          on: { click: () => actions.checkForUpdate() },
+          children: [icon("refresh", { size: "sm" }), element("span", { text: "Jetzt suchen" })],
+        }),
+        element("button", {
+          className: "btn btn--primary",
+          attrs: { type: "button", disabled: busy || !updateAvailable() || null },
+          on: { click: () => actions.installUpdate() },
+          children: [icon("download", { size: "sm" }), element("span", { text: "Aktualisieren" })],
+        }),
+      ],
+    }),
+  );
+
+  return section("Aktualisierung", rows);
+}
+
+function createBranchSelect(status, busy) {
+  return element("label", {
+    className: "control-row",
+    children: [
+      element("span", { className: "control-row__label", text: "Branch" }),
+      element("select", {
+        className: "select",
+        attrs: { disabled: busy || null },
+        on: { change: (event) => actions.selectUpdateBranch(event.target.value) },
+        children: status.branches.map((name) =>
+          element("option", {
+            text: name === status.branch ? `${name} (installiert)` : name,
+            attrs: { value: name, selected: name === status.target },
+          }),
+        ),
+      }),
+    ],
+  });
+}
+
+/** Die Zeilen, die den Stand beschreiben. */
+function describeUpdate(update) {
+  const status = update.status;
+  const lines = [];
+  const text = (content, className = "help") => element("p", { className, text: content });
+
+  if (update.running) {
+    const progress = update.progress;
+    lines.push(
+      text(
+        progress ? `Schritt ${progress.step} von ${progress.steps}: ${progress.text} …` : "Aktualisierung startet …",
+        "settings__status",
+      ),
+      text("Das dauert einige Minuten. Danach startet urblightning neu."),
+    );
+    return lines;
+  }
+  if (update.checking) {
+    lines.push(text("Suche im Repository …", "settings__status"));
+    return lines;
+  }
+  if (update.error) {
+    lines.push(text(update.error, "help help--error"));
+    if (update.log) lines.push(text(`Protokoll: ${update.log}`));
+  }
+  if (!status) {
+    if (!update.error) lines.push(text("Noch nicht gesucht.", "settings__status"));
+    return lines;
+  }
+
+  const switching = status.target !== status.branch;
+  if (switching) {
+    lines.push(text(`Wechsel von ${status.branch} auf ${status.target}.`, "settings__status"));
+    if (status.dropped > 0) {
+      lines.push(
+        text(
+          `Auf ${status.target} fehlen ${status.dropped} Änderungen des installierten Stands. ` +
+            "Kennt der Branch keine Aktualisierung, geht es nur von Hand zurück.",
+          "help help--error",
+        ),
+      );
+    }
+  } else if (status.behind > 0) {
+    lines.push(text(`${status.behind} neue Änderungen auf ${status.target}.`, "settings__status"));
+  } else {
+    lines.push(text(`Auf dem neuesten Stand von ${status.target}.`, "settings__status"));
+  }
+
+  if (status.commits.length > 0) {
+    lines.push(
+      element("ul", {
+        className: "settings__commits",
+        children: status.commits.map((subject) => element("li", { text: subject })),
+      }),
+    );
+  }
+
+  if (status.dirty) {
+    lines.push(text("Im Ordner gibt es ungesicherte Änderungen. Erst committen oder verwerfen.", "help help--error"));
+  } else if (status.ahead > 0) {
+    lines.push(
+      text(
+        `Auf ${status.target} liegen ${status.ahead} lokale Commits, die das Repository noch nicht kennt. Erst pushen.`,
+        "help help--error",
+      ),
+    );
+  }
+
+  const checked = new Date(status.checked_at * 1000);
+  lines.push(text(`Zuletzt gesucht: ${checked.toLocaleString("de-DE")}`));
+  return lines;
 }
 
 function createHeading() {

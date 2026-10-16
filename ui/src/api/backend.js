@@ -58,4 +58,8 @@ export const backend = {
   configDirectory: () => call("config_directory"),
   getAutostart: () => call("get_autostart"),
   setAutostart: (enabled) => call("set_autostart", { enabled }),
+
+  getUpdateStatus: () => call("get_update_status"),
+  checkForUpdate: () => call("check_for_update"),
+  installUpdate: () => call("install_update"),
 };

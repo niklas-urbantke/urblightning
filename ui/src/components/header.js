@@ -3,7 +3,7 @@
  * Einstellungen.
  */
 
-import { actions, isSynced } from "../state/store.js";
+import { actions, isSynced, updateAvailable } from "../state/store.js";
 import { element, replaceChildren } from "../util/dom.js";
 import { icon } from "../util/icon.js";
 
@@ -126,16 +126,22 @@ function createSyncSwitch(state) {
 
 function createSettingsButton(state) {
   const open = state.view === "settings";
+  // Eine verfuegbare Aktualisierung zeigt sich am Zahnrad, dort steht sie
+  const pending = updateAvailable() && !state.update.running;
+  const title = open ? "Zurück zum Editor" : pending ? "Einstellungen: Aktualisierung verfügbar" : "Einstellungen";
   return element("button", {
     className: open ? "btn btn--glass is-active" : "btn btn--glass",
     attrs: {
       type: "button",
-      title: open ? "Zurück zum Editor" : "Einstellungen",
-      "aria-label": "Einstellungen",
+      title,
+      "aria-label": title,
       "aria-pressed": open ? "true" : "false",
     },
     on: { click: () => (open ? actions.closeSettings() : actions.openSettings()) },
-    children: [icon("settings", { size: "sm" })],
+    children: [
+      icon("settings", { size: "sm" }),
+      pending ? element("span", { className: "badge badge--accent", text: "Neu" }) : null,
+    ],
   });
 }
 

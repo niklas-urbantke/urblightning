@@ -33,4 +33,13 @@ impl From<Error> for CommandError {
     }
 }
 
+impl CommandError {
+    /// Ein Fehler, der nur als Text vorliegt, etwa aus einem Werkzeug wie git.
+    pub fn text(message: impl Into<String>) -> Self {
+        let message = message.into();
+        tracing::warn!("Aufruf fehlgeschlagen: {message}");
+        Self { message, permission_problem: false }
+    }
+}
+
 pub type CommandResult<T> = std::result::Result<T, CommandError>;

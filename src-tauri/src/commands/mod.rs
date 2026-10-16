@@ -10,6 +10,7 @@ pub mod error;
 pub mod lighting;
 pub mod profiles;
 pub mod settings;
+pub mod update;
 
 /// Alle Aufrufe, die die Oberflaeche erreichen kann.
 ///
@@ -38,6 +39,9 @@ macro_rules! command_handlers {
             $crate::commands::settings::config_directory,
             $crate::commands::settings::get_autostart,
             $crate::commands::settings::set_autostart,
+            $crate::commands::update::get_update_status,
+            $crate::commands::update::check_for_update,
+            $crate::commands::update::install_update,
         ]
     };
 }

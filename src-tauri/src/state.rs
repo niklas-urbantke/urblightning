@@ -12,6 +12,7 @@
 //! also je abgeschlossener Aenderung und nicht je Reglerbewegung.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use parking_lot::Mutex;
 use urb_config::{AppSettings, Autostart, ConfigStore};
@@ -32,6 +33,11 @@ pub struct AppState {
     /// Der Sammeleffekt vor dem Abschalten, damit derselbe Knopf ihn
     /// zurueckbringt. Meist leer: dann galten die Effekte der Zonen.
     before_blackout: Mutex<Option<EffectSettings>>,
+    /// Ergebnis der letzten Suche nach einer Aktualisierung.
+    update_status: Mutex<Option<crate::update::UpdateStatus>>,
+    /// Ob gerade aktualisiert wird. Zwei Laeufe zugleich wuerden sich im
+    /// Ordner des Repositorys in die Quere kommen.
+    updating: AtomicBool,
 }
 
 impl AppState {
@@ -46,6 +52,8 @@ impl AppState {
             settings: Mutex::new(settings),
             autostart,
             before_blackout: Mutex::new(None),
+            update_status: Mutex::new(None),
+            updating: AtomicBool::new(false),
         }
     }
 
@@ -57,6 +65,32 @@ impl AppState {
         if let Err(err) = self.store.save_last_state(profile) {
             tracing::warn!("Zuletzt verwendeter Zustand nicht abgelegt: {err}");
         }
+    }
+
+    pub fn update_status(&self) -> Option<crate::update::UpdateStatus> {
+        self.update_status.lock().clone()
+    }
+
+    pub fn set_update_status(&self, status: crate::update::UpdateStatus) {
+        *self.update_status.lock() = Some(status);
+    }
+
+    /// Belegt die Aktualisierung. Falsch, wenn schon eine laeuft.
+    pub fn begin_update(&self) -> bool {
+        !self.updating.swap(true, Ordering::SeqCst)
+    }
+
+    pub fn end_update(&self) {
+        self.updating.store(false, Ordering::SeqCst);
+    }
+
+    pub fn is_updating(&self) -> bool {
+        self.updating.load(Ordering::SeqCst)
+    }
+
+    /// Wo das Protokoll der letzten Aktualisierung liegt.
+    pub fn update_log_path(&self) -> PathBuf {
+        self.store.paths().root().join("update.log")
     }
 
     pub fn autostart_enabled(&self) -> bool {

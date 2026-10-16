@@ -8,6 +8,7 @@ pub mod commands;
 pub mod startup;
 pub mod state;
 pub mod tray;
+pub mod update;
 
 use std::time::Duration;
 
@@ -61,6 +62,7 @@ pub fn run() {
                 tray::show_window(app.handle());
             }
             watch_external_changes(app.handle().clone());
+            watch_for_updates(app.handle().clone());
             exit_on_signal(app.handle().clone());
             Ok(())
         })
@@ -144,6 +146,35 @@ fn watch_external_changes(app: AppHandle) {
         });
     if let Err(err) = spawned {
         tracing::warn!("Aenderungen an Geraeten werden nicht beobachtet: {err}");
+    }
+}
+
+/// Sieht regelmaessig im Repository nach neuen Commits.
+///
+/// Installiert wird nie von selbst: das dauert Minuten, startet die Anwendung
+/// neu und unterbricht dabei gerechnete Effekte. Die Oberflaeche zeigt nur an,
+/// dass es etwas Neues gibt.
+fn watch_for_updates(app: AppHandle) {
+    let spawned = std::thread::Builder::new()
+        .name("urblightning-updates".to_string())
+        .spawn(move || {
+            std::thread::sleep(update::FIRST_CHECK_DELAY);
+            loop {
+                let enabled = app.state::<state::AppState>().settings().check_for_updates;
+                if enabled {
+                    match commands::update::check_and_store(&app) {
+                        Ok(status) if status.available() => {
+                            tracing::info!("Aktualisierung verfügbar: {} neue Commits auf {}", status.behind, status.target)
+                        }
+                        Ok(_) => tracing::debug!("Keine Aktualisierung"),
+                        Err(err) => tracing::info!("Suche nach Aktualisierungen gescheitert: {err}"),
+                    }
+                }
+                std::thread::sleep(update::CHECK_INTERVAL);
+            }
+        });
+    if let Err(err) = spawned {
+        tracing::warn!("Aktualisierungen werden nicht gesucht: {err}");
     }
 }
 

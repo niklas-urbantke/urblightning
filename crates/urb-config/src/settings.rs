@@ -46,6 +46,10 @@ pub struct AppSettings {
     /// Bildrate der Effektmaschine im Softwaremodus.
     pub frame_rate: u32,
     pub openrgb_bridge: OpenRgbBridgeSettings,
+    /// Regelmaessig im Repository nach neuen Commits sehen.
+    pub check_for_updates: bool,
+    /// Branch, von dem aktualisiert wird. Ohne Angabe der ausgecheckte.
+    pub update_branch: Option<String>,
 }
 
 impl Default for AppSettings {
@@ -59,6 +63,8 @@ impl Default for AppSettings {
             blackout_on_exit: false,
             frame_rate: 30,
             openrgb_bridge: OpenRgbBridgeSettings::default(),
+            check_for_updates: true,
+            update_branch: None,
         }
     }
 }

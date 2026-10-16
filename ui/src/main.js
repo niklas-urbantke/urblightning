@@ -13,7 +13,14 @@ import { createNotice } from "./components/notice.js";
 import { createZoneEditor } from "./components/zone-editor.js";
 import { listen } from "@tauri-apps/api/event";
 
-import { getState, refresh, subscribe } from "./state/store.js";
+import {
+  getState,
+  onUpdateFailed,
+  onUpdateProgress,
+  onUpdateStatus,
+  refresh,
+  subscribe,
+} from "./state/store.js";
 import { element } from "./util/dom.js";
 import { icon, injectSprites } from "./util/icon.js";
 
@@ -61,6 +68,11 @@ function mount() {
   listen("device-state-changed", () => {
     refresh().catch(() => {});
   });
+
+  // Aktualisierung: Ergebnis der Suche, Fortschritt und Abbruch
+  listen("update-status", (event) => onUpdateStatus(event.payload));
+  listen("update-progress", (event) => onUpdateProgress(event.payload));
+  listen("update-failed", (event) => onUpdateFailed(event.payload));
 
   refresh().catch((error) => {
     // Schlaegt schon der erste Abruf fehl, ist die Anwendung nicht erreichbar.
