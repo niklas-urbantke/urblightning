@@ -203,17 +203,37 @@ fn answers_like_ene(link: &mut SmbusLink, address: u16) -> bool {
     (0xA0_u8..0xB0).all(|register| link.read_byte_data(address, register).ok() == Some(register - 0xA0))
 }
 
+/// Wie oft eine unbekannte Kennung gelesen wird, bevor der Riegel als fremd gilt.
+const IDENTIFY_ATTEMPTS: u32 = 4;
+const IDENTIFY_RETRY_PAUSE: std::time::Duration = std::time::Duration::from_millis(250);
+
+fn read_version(link: &mut SmbusLink, address: u16) -> Option<String> {
+    let mut raw = [0_u8; 16];
+    for (offset, byte) in raw.iter_mut().enumerate() {
+        *byte = link.ene_read(address, REG_DEVICE_NAME + offset as u16).ok()?;
+    }
+    Some(parse_version(&raw))
+}
+
 /// Prueft eine Adresse und liest Kennung und LED-Zahl.
 fn identify(link: &mut SmbusLink, address: u16) -> Option<DramModule> {
     if !answers_like_ene(link, address) {
         return None;
     }
 
-    let mut raw = [0_u8; 16];
-    for (offset, byte) in raw.iter_mut().enumerate() {
-        *byte = link.ene_read(address, REG_DEVICE_NAME + offset as u16).ok()?;
+    // Greift ein anderes Programm zugleich auf den Riegel zu, verschiebt es
+    // den Registerzeiger, und die Kennung kommt verstuemmelt an. Beim
+    // Anmelden passiert das mit dem Profil von OpenRGB: gelesen wurde einmal
+    // "UDA0-E6K5-0101". Deshalb wird eine unbekannte Kennung mehrfach gelesen.
+    let mut version = String::new();
+    for attempt in 1..=IDENTIFY_ATTEMPTS {
+        version = read_version(link, address)?;
+        if SUPPORTED_VERSIONS.contains(&version.as_str()) {
+            break;
+        }
+        tracing::debug!("Speicherriegel an 0x{address:02x}: Kennung {version:?} im {attempt}. Versuch");
+        std::thread::sleep(IDENTIFY_RETRY_PAUSE);
     }
-    let version = parse_version(&raw);
     if !SUPPORTED_VERSIONS.contains(&version.as_str()) {
         tracing::info!("Speicherriegel an 0x{address:02x} mit Baustein {version:?} wird nicht angesteuert");
         return None;
