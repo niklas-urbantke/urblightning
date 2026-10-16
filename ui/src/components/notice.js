@@ -22,6 +22,9 @@ export function createNotice() {
 
   function render(state) {
     if (!state.notice) {
+      // Die Klasse muss mit weg: `.alert` setzt `display: flex` und hebt damit
+      // `hidden` auf. Zurueck blieb sonst ein leerer gruener Rahmen.
+      root.className = "";
       root.setAttribute("hidden", "");
       replaceChildren(root);
       return;
