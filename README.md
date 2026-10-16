@@ -10,6 +10,8 @@ Geschrieben in Rust mit Tauri. Die Oberflaeche kommt ohne Rahmenwerk aus.
 | Geraet | USB-Kennung | Stand |
 | --- | --- | --- |
 | MSI MPG B550 Gaming Plus (MS-7C56) | `1462:7C56` | vier Zonen, Firmware-Effekte und Direktmodus |
+| MSI MPG B650 EDGE WIFI (MS-7E10) | `1462:7E10` | Platine und zwei ARGB-Anschluesse, Firmware-Effekte und Direktmodus |
+| RGB-Speicherriegel mit ENE-Baustein | SMBus | als Zonen des Mainboards, Firmware-Effekte und Direktmodus |
 | Trust GXT 871 ZORA | `145F:0348` | Firmware-Effekte und Direktmodus, 126 Leuchtstellen |
 | Trust GXT 923 YBAR | `145F:030F` | fuenf Firmware-Effekte, dazu DPI-Stufen und Abfragerate |
 | Sharkoon SKILLER SGM50W | `260D:1125` | sieben Firmware-Effekte, liest ihren Zustand, Beleuchtungstaste wird mitverfolgt |
@@ -54,6 +56,10 @@ sudo dnf install libayatana-appindicator-gtk3-devel librsvg2-devel
 Mit NVIDIA-Treiber meldet WebKitGTK `Failed to create GBM buffer`, und das
 Fenster kann leer bleiben. urblightning setzt deshalb beim Start selbst
 `WEBKIT_DISABLE_DMABUF_RENDERER=1`, wenn der NVIDIA-Treiber geladen ist.
+Unter Wayland laeuft das Fenster dann ausserdem ueber X11
+(`GDK_BACKEND=x11`): sonst zeichnet GTK die Fensterleiste selbst, und deren
+Knoepfe reagierten im Fenstermodus nicht. Beides laesst sich durch eigene
+Vorgaben der Variablen uebersteuern.
 
 ### Geraeteberechtigungen
 
@@ -66,7 +72,8 @@ sudo packaging/udev/install.sh
 
 Die Regeln setzen keine feste Gruppe, sondern lassen systemd eine
 Zugriffsliste fuer den angemeldeten Nutzer anlegen. Der Zugriff verschwindet
-damit wieder mit der Abmeldung.
+damit wieder mit der Abmeldung. Fuer die Speicherriegel gehoert dazu auch
+`/dev/i2c-*`, dieselbe Regel bringt OpenRGB mit.
 
 ### Bauen und starten
 
@@ -116,6 +123,10 @@ auf die Hardware.
 Der Schalter oben rechts stellt alle Geraete gemeinsam ein. Die zuvor
 eingestellten Einzeleffekte bleiben dabei erhalten und gelten wieder, sobald der
 Schalter zurueckgenommen wird.
+
+„Alles aus“ schaltet die Beleuchtung aller Geraete ab und heisst danach
+„Alles an“. Der zweite Klick bringt den vorherigen Zustand zurueck. Der Eintrag
+„Beleuchtung aus/an“ im Menue des Leistensymbols tut dasselbe.
 
 ### Firmware oder Anwendung
 
@@ -177,6 +188,22 @@ von VIA. VIA darf dabei gleichzeitig offen sein.
 - Stellt man die Beleuchtung mit Fn-Kuerzeln an der Tastatur um, springt die
   Oberflaeche mit.
 
+### Eigenheiten des Mainboards und der Speicherriegel
+
+- Beim B650 EDGE stehen JPIPE1 (die Platinenbeleuchtung), JRAINBOW1 und
+  JRAINBOW2 zur Wahl. Die 12-Volt-Header JRGB1 und JRGB2 sind am Zielrechner
+  nicht belegt und werden nicht angeboten.
+- Wie viele LEDs an einem ARGB-Anschluss haengen, kann das Board nicht
+  messen. Die Zahl wird in der Zone eingegeben und im Profil gespeichert. Ist
+  sie zu klein, bleibt der Rest des Streifens dunkel.
+- Die Speicherriegel erscheinen als „RAM 1“ und „RAM 2“ unter dem Mainboard.
+  Sie haengen am SMBus und nicht am USB. Nach dem Einschalten verteilt
+  urblightning sie selbst auf ihre Adressen, OpenRGB ist dafuer nicht noetig.
+- Gerechnete Effekte auf den Riegeln sind langsam: ein Bild fuer einen Riegel
+  braucht am SMBus rund 16 Millisekunden.
+- Kein zweites Programm sollte die Riegel gleichzeitig beschreiben, etwa ein
+  OpenRGB-Profil beim Anmelden. Die Zugriffe stoeren sich gegenseitig.
+
 ### Eigenheiten der Trust-Tastatur
 
 Die GXT 871 hat drei Eigenschaften, die in der Oberflaeche sichtbar werden:
@@ -231,6 +258,9 @@ Speicher haelt nur eine begrenzte Zahl von Schreibvorgaengen aus. Beim Mainboard
 gibt es zudem Berichte ueber Geraete, deren Beleuchtung nach einem solchen
 Sichern ausgefallen ist. Im Alltagsbetrieb schreibt urblightning dort
 grundsaetzlich fluechtig.
+
+Die Speicherriegel koennten ihren Zustand ebenfalls in den Flash schreiben.
+Das ist gesperrt, sie behalten ihren Effekt deshalb nur bis zum Ausschalten.
 
 Bei der Maus gibt es diese Wahl nicht: sie kennt nur den Dauerspeicher. Deshalb
 sammelt der Treiber Aenderungen, statt jede einzeln zu schreiben.
@@ -291,7 +321,9 @@ Bei allen Geraetefamilien fuehrt derselbe Weg, ueber den die Beleuchtung
 laeuft, auch zum Ladeprogramm der Firmware. Die betreffenden Kommandos sind
 namentlich gesperrt und werden bei jedem Paketaufbau geprueft. Bei der
 Sharkoon-Maus lassen sich Pakete zudem nur aus einer abgeschlossenen Liste
-bekannter Kommandos bauen. Fuer die Maus
+bekannter Kommandos bauen. Bei den Speicherriegeln ist das Sichern in den
+Flash gesperrt, ihre Adressen werden nur beim Verteilen nach dem Einschalten
+veraendert. Fuer die Maus
 GXT 923 liegt kein Protokoll vor, deshalb wird ihr nichts geschickt, statt zu
 raten.
 
@@ -302,7 +334,8 @@ Einzelheiten in [docs/protokolle/](docs/protokolle/).
 | Dokument | Inhalt |
 | --- | --- |
 | [Aufbau](docs/architektur.html) | Schichten, Treibermuster, Effektmaschine |
-| [MSI Mystic Light](docs/protokolle/msi-mystic-light.html) | Byte-Belegung des Mainboard-Protokolls |
+| [MSI Mystic Light](docs/protokolle/msi-mystic-light.html) | Byte-Belegung des Mainboard-Protokolls, B550 und B650 EDGE |
+| [ENE-Speicherriegel](docs/protokolle/ene-dram.html) | SMBus, Verteilen der Adressen, Register und Effekte |
 | [Trust GXT 871 ZORA](docs/protokolle/trust-zora.html) | Tastaturprotokoll und Herkunft der Angaben |
 | [Trust GXT 923 YBAR](docs/protokolle/trust-ybar.html) | Stand der Kenntnis und Weg zur Unterstuetzung |
 | [Sharkoon SKILLER SGM50W](docs/protokolle/sharkoon-sgm50w.html) | Compx-Protokoll, Speicher, Tasten und Ladestation |

@@ -25,6 +25,7 @@ echo "Regeln nach ${TARGET_DIR}/${RULES_FILE} kopiert"
 udevadm control --reload-rules
 udevadm trigger --subsystem-match=hidraw
 udevadm trigger --subsystem-match=usb
+udevadm trigger --subsystem-match=i2c-dev
 echo "udev neu geladen"
 
 echo

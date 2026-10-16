@@ -8,8 +8,8 @@
   </head>
   <body>
     <h1>MSI Mystic Light</h1>
-    <p class="untertitel">185-Byte-Generation, Mainboard MS-7C56, USB 1462:7C56</p>
-    <p class="stand">Stand 10.09.2026. Umgesetzt in <code>crates/urb-drivers/src/msi/</code>.</p>
+    <p class="untertitel">185-Byte-Generation: MPG B550 Gaming Plus (MS-7C56, USB 1462:7C56) und MPG B650 EDGE WIFI (MS-7E10, USB 1462:7E10)</p>
+    <p class="stand">Stand 16.10.2026. Umgesetzt in <code>crates/urb-drivers/src/msi/</code>.</p>
 
     <div class="gefahr">
       <p>
@@ -49,13 +49,30 @@
       Hauptversion steht im oberen Halbbyte des dritten Antwortbytes.
     </p>
 
-    <h2>Zonen dieses Boards</h2>
+    <h2>Zonen</h2>
     <p>
-      Das Paketformat sieht deutlich mehr Zonen vor, als dieses Board besitzt.
-      Ein zweiter 12-Volt-Header, die Rohranschluesse und die
-      Corsair-Luefteranschluesse fehlen hier und werden gar nicht erst
-      angeboten.
+      Das Paketformat sieht deutlich mehr Zonen vor, als ein einzelnes Board
+      besitzt. Welche ein Board hat und wo sie im Direktmodus liegen, steht in
+      <code>BOARDS</code> im Protokollmodul, je Board ein Eintrag. Die Lage der
+      Bloecke im Paket ist bei beiden Boards dieselbe:
     </p>
+    <table>
+      <tr><th>Block</th><th class="zahl">Byte</th><th class="zahl">Laengenbyte</th><th>B550 Gaming Plus</th><th>B650 EDGE WIFI</th></tr>
+      <tr><td>JRGB1, 12 Volt</td><td class="zahl">1</td><td class="zahl">-</td><td>vorhanden</td><td>vorhanden, nicht belegt, nicht angeboten</td></tr>
+      <tr><td>JPIPE1</td><td class="zahl">11</td><td class="zahl">-</td><td>fehlt</td><td>Platinenbeleuchtung, 6 Punkte</td></tr>
+      <tr><td>JPIPE2</td><td class="zahl">21</td><td class="zahl">-</td><td>fehlt</td><td>fehlt</td></tr>
+      <tr><td>JRAINBOW1, 5 Volt</td><td class="zahl">31</td><td class="zahl">41</td><td>vorhanden</td><td>vorhanden, am Zielrechner die Grafikkarte</td></tr>
+      <tr><td>JRAINBOW2, 5 Volt</td><td class="zahl">42</td><td class="zahl">52</td><td>vorhanden</td><td>vorhanden, am Zielrechner die Luefter</td></tr>
+      <tr><td>Onboard</td><td class="zahl">74</td><td class="zahl">-</td><td>6 Punkte</td><td>keine eigenen Punkte, nur Taktgeber</td></tr>
+      <tr><td>JRGB2, 12 Volt</td><td class="zahl">174</td><td class="zahl">-</td><td>fehlt</td><td>vorhanden, nicht belegt, nicht angeboten</td></tr>
+    </table>
+    <p>
+      Die Speicherriegel erscheinen in urblightning als weitere Zonen des
+      Boards, haengen aber nicht an Mystic Light, sondern am SMBus. Ihr
+      Protokoll steht unter <a href="ene-dram.html">ENE-Speicherriegel</a>.
+    </p>
+
+    <h3>B550 Gaming Plus</h3>
     <table>
       <tr><th>Zone</th><th class="zahl">Byte</th><th class="zahl">Laengenbyte</th><th>Leuchtstellen</th></tr>
       <tr><td>JRGB1, 12 Volt</td><td class="zahl">1</td><td class="zahl">-</td><td>1, ganzer Streifen einfarbig</td></tr>
@@ -67,6 +84,21 @@
       Die Onboard-Zone besteht aus mehreren Blocks: dem Hauptblock bei 74 und
       sechs Nebenblocks bei 84, 94, 104, 114, 124 und 134. Ein Effekt muss in
       alle geschrieben werden, sonst leuchtet nur der erste.
+    </p>
+
+    <h3>B650 EDGE WIFI</h3>
+    <p>
+      Die Platinenbeleuchtung liegt am Block JPIPE1, der Onboard-Block hat keine
+      eigenen Punkte. Er bleibt trotzdem der Taktgeber: wird JPIPE1 oder ein
+      12-Volt-Header eingestellt, muss er denselben Effekt fuehren, so macht es
+      OpenRGB. Die Bestueckung stammt aus OpenRGB und ist am Geraet bestaetigt.
+    </p>
+    <p>
+      Am Geraet stand im Kennzeichenbyte des Onboard-Blocks <code>0x87</code>:
+      JRAINBOW1, JRAINBOW2 und der Corsair-Anschluss waren an den Onboard-Block
+      gekoppelt und uebergingen ihre eigenen Bloecke. Eine einzelne Zone
+      einzustellen blieb an diesen Anschluessen ohne Wirkung. urblightning loest
+      die Kopplung beim Einstellen einer Zone, OpenRGB tut das beim Start.
     </p>
 
     <h3>Aufbau eines Zonenblocks</h3>
@@ -151,16 +183,30 @@ Bit 7         Onboard folgt der Einstellung des 12-Volt-Headers</code></pre>
       Die Aufteilung des Farbfeldes richtet sich nach der Bestueckung des Boards:
     </p>
     <table>
-      <tr><th>Bereich</th><th>Zone</th></tr>
-      <tr><td class="zahl">0 bis 5</td><td>Onboard</td></tr>
-      <tr><td class="zahl">6</td><td>JRGB1</td></tr>
-      <tr><td class="zahl">7 bis 46</td><td>JRAINBOW1</td></tr>
-      <tr><td class="zahl">47 bis 86</td><td>JRAINBOW2</td></tr>
+      <tr><th>Bereich B550</th><th>Zone</th><th>Bereich B650 EDGE</th><th>Zone</th></tr>
+      <tr><td class="zahl">0 bis 5</td><td>Onboard</td><td class="zahl">0 bis 5</td><td>JPIPE1</td></tr>
+      <tr><td class="zahl">6</td><td>JRGB1</td><td class="zahl">6 und 7</td><td>JRGB1, JRGB2</td></tr>
+      <tr><td class="zahl">7 bis 46</td><td>JRAINBOW1</td><td class="zahl">8 bis 47</td><td>JRAINBOW1</td></tr>
+      <tr><td class="zahl">47 bis 86</td><td>JRAINBOW2</td><td class="zahl">48 bis 87</td><td>JRAINBOW2</td></tr>
     </table>
     <p>
-      Bei laengeren Streifen bekommt jede 5-Volt-Zone ein eigenes Paket, und
-      zwischen den Paketen sind 13 Millisekunden Pause noetig.
+      Ist ein Streifen laenger als 40, bekommt jede 5-Volt-Zone ein eigenes
+      Paket ueber <code>0x53</code>: im dritten Byte <code>0x04</code>, im
+      vierten die Nummer des Headers, 0 fuer JRAINBOW1 und 1 fuer JRAINBOW2.
+      Zwischen den Paketen sind 13 Millisekunden Pause noetig. Beim
+      Scharfschalten stehen die beiden Zonen dann auf Effekt <code>0x25</code>
+      mit den Hoechstlaengen 200 und 240, und ihre Kopplung an den Onboard-Block
+      wird gelockert. Ohne diese Pakete blieb ein laengerer Streifen dunkel.
     </p>
+    <div class="hinweis">
+      <p>
+        Wird urblightning beendet, ohne den Direktmodus zu verlassen, steht das
+        Board beim naechsten Start noch scharf. Der gelesene Zustand taugt dann
+        nicht als Vorlage: er enthaelt die Hoechstlaengen 200 und 240, und
+        urblightning zeigte deshalb einmal 240 LEDs an. Ein solcher Zustand
+        wird verworfen.
+      </p>
+    </div>
 
     <h2>Streifenlaenge</h2>
     <p>
@@ -169,6 +215,14 @@ Bit 7         Onboard folgt der Einstellung des 12-Volt-Headers</code></pre>
       geschrieben und ueberlebt einen Neustart. Beim Erkennen liest urblightning
       ihn aus dem Board und verwendet ihn als Ausgangswert, weil das die einzige
       verfuegbare Spur ist.
+    </p>
+    <p>
+      Die eingegebene Laenge steht ausserdem im Profil und wird bei jedem
+      Anwenden gesetzt. Am Zielrechner haengen an JRAINBOW2 die Luefter des
+      AIO-Kuehlers und die Gehaeuseluefter. Erst mit 71 leuchten dort alle
+      LEDs. Beim Hochzaehlen ab 49 kam etwa bei jedem zweiten Schritt eine LED
+      dazu, warum, ist ungeklaert. Ist die Laenge zu klein, bleibt der Rest des
+      Streifens dunkel, auch wenn eine ganz andere Zone umgestellt wird.
     </p>
 
     <p class="fusszeile">

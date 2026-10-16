@@ -12,6 +12,7 @@
 #   sudo install -m 0644 60-urblightning.rules /etc/udev/rules.d/
 #   sudo udevadm control --reload-rules
 #   sudo udevadm trigger --subsystem-match=hidraw
+#   sudo udevadm trigger --subsystem-match=i2c-dev
 # Danach die Geraete einmal aus- und wieder einstecken oder neu anmelden.
 
 # MSI Mystic Light, Mainboard MPG B550 Gaming Plus (MS-7C56)
@@ -21,6 +22,11 @@ SUBSYSTEM=="usb", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7c56", MODE="0660"
 # MSI Mystic Light, Mainboard MPG B650 EDGE WIFI (MS-7E10)
 KERNEL=="hidraw*", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7e10", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="7e10", MODE="0660", TAG+="uaccess"
+
+# SMBus fuer die RGB-Speicherriegel (ENE-Baustein). Der Kernel bindet die
+# SPD-Bausteine selbst, an deren Adressen kommt man damit nicht heran. Dieselbe
+# Regel bringt OpenRGB mit.
+KERNEL=="i2c-[0-9]*", MODE="0660", TAG+="uaccess"
 
 # Trust GXT 871 ZORA, Tastatur auf Sinowealth-Baustein
 KERNEL=="hidraw*", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="0348", MODE="0660", TAG+="uaccess"

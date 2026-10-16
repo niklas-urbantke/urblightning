@@ -3,10 +3,11 @@
 Diese Datei ist die Wahrheit ueber den Stand des Projekts. Sie wird bei jeder
 Aenderung mitgefuehrt. Wer neu dazukommt, braucht ausser diesem Repo nichts.
 
-Stand: 13.10.2026. Alle drei Geraete werden angesteuert und sind an der
-Hardware geprueft. Dazu kommt die Maus Sharkoon SKILLER SGM50W, ebenfalls an
-der Hardware geprueft, auf einem zweiten Rechner mit Fedora (Nobara) und
-NVIDIA-Grafik.
+Stand: 16.10.2026. Alle drei Geraete werden angesteuert und sind an der
+Hardware geprueft. Dazu kommt ein zweiter Rechner mit Fedora (Nobara) und
+NVIDIA-Grafik: Maus Sharkoon SKILLER SGM50W, Tastatur SGK50 S3, Mainboard MSI
+MPG B650 EDGE WIFI und RGB-Speicherriegel T-Force Delta, alle an der Hardware
+geprueft.
 
 ## Was das Projekt ist
 
@@ -25,6 +26,10 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 | Maus (zweiter Rechner) | Sharkoon SKILLER SGM50W | 260D:1125 | angesteuert, liest ihren Zustand, Taste wird mitverfolgt |
 | Tastatur (zweiter Rechner) | Sharkoon SKILLER SGK50 S3 | 3555:3663 | angesteuert ueber VIA, 46 Effekte |
 | Ladestation der SGM50W | ohne Bezeichnung | keine | nicht am USB, nicht ansteuerbar |
+| Mainboard (zweiter Rechner) | MSI MPG B650 EDGE WIFI (MS-7E10) | 1462:7E10 | angesteuert, JPIPE1, JRAINBOW1, JRAINBOW2 |
+| Arbeitsspeicher (zweiter Rechner) | T-Force Delta, 2 Riegel, ENE AUDA0-E6K5-0101 | SMBus 0x71, 0x73 | angesteuert als Zonen des Mainboards |
+| Grafikkarte (zweiter Rechner) | KFA2 GeForce RTX 4070 | PCI | Beleuchtung haengt an JRAINBOW1 des Boards |
+| Luefter (zweiter Rechner) | Arctic Freezer 3 240, Arctic P12 | keine | haengen an JRAINBOW2, 71 LEDs eingestellt |
 
 Betriebssystem Arch Linux, Kernel 7.2, KDE auf X11. Drei Bildschirme, die
 Anwendung startet nicht zwangslaeufig auf dem Hauptbildschirm.
@@ -85,6 +90,39 @@ Die vollstaendigen Angaben stehen unter `docs/protokolle/`. Kurzfassung:
   belegt, in denen das Sichern die Beleuchtung dauerhaft lahmgelegt hat.
 - Beim Schreiben wird zweimal gesendet: erst der gelesene Zustand, dann der
   neue. Ohne die erste Sendung verschluckt die Firmware Aenderungen.
+- Seit 15.10.2026 gibt es je Board ein Profil (`BoardProfile` in
+  `msi/protocol.rs`): Zonen, Onboard-Punkte, Punkte an JPIPE1, Zahl der
+  12-Volt-Header. Danach richtet sich die Lage im Direktmodus.
+- **B650 EDGE:** Platinenbeleuchtung an JPIPE1 (Byte 11, 6 Punkte), keine
+  Onboard-Punkte, zwei 12-Volt-Header (JRGB2 bei 174). Der Onboard-Block ist
+  trotzdem Taktgeber und folgt JPIPE1 und JRGB. JRGB1/2 sind am Zielrechner
+  nicht belegt und werden nicht angeboten. Im Direktmodus: JPIPE1 0 bis 5,
+  JRGB 6 und 7, JRAINBOW1 ab 8, JRAINBOW2 ab 48.
+- Die Kopplung der Header an den Onboard-Block (`0x87` im Kennzeichenbyte)
+  wird beim Einstellen einer Zone geloest, sonst bleiben JRAINBOW1/2 auf dessen
+  Effekt.
+- Streifen ueber 40 LEDs bekommen im Direktmodus eigene Pakete (`0x53`, drittes
+  Byte `0x04`, viertes die Headernummer), 13 ms Pause dazwischen.
+
+### ENE-Speicherriegel
+
+**Angesteuert** seit 16.10.2026, an der Hardware geprueft. Vollstaendige
+Angaben in `docs/protokolle/ene-dram.html`, Code in `crates/urb-drivers/src/ene/`.
+
+- SMBus ueber `/dev/i2c-*` (`I2C_SMBUS`), Bus `SMBus PIIX4 adapter port 0`.
+  Zugriff ueber die udev-Regel, dieselbe bringt OpenRGB mit.
+- Eigener 16-Bit-Registerraum: Adresse als Wort an Befehl `0x00`, Bytes
+  vertauscht, dann `0x81` lesen, `0x01` schreiben, `0x03` Block bis 3 Byte.
+- Nach dem Einschalten alle Riegel an `0x77`. Verteilt werden sie wie bei
+  OpenRGB je Steckplatz ueber `0x80F8`/`0x80F9`. Am Zielrechner landen sie an
+  `0x71` und `0x73`. Das selbst Verteilen ist noch nicht nach einem Neustart
+  ohne OpenRGB beobachtet.
+- Angesteuert wird nur die bestaetigte Kennung `AUDA0-E6K5-0101`. Farben in
+  der Reihenfolge Rot, Blau, Gruen, Direktmodus `0x8100`, Effekte `0x8160`.
+- **Gesperrt:** `0xAA` im Uebernahmeregister `0x80A0`, das sichert in den Flash.
+- Die Riegel sind Zonen des Mainboards ("RAM 1", "RAM 2"), hinter dessen
+  eigenen Zonen, damit deren Nummern im Profil stabil bleiben. Ein Bild je
+  Riegel kostet rund 16 ms, gleiche Bilder werden uebersprungen.
 
 ### Trust GXT 871 ZORA
 
@@ -262,6 +300,10 @@ Seit 15.10.2026. Einstellungen hinter dem Zahnrad in der Kopfzeile
   der Pfad steht in Anfuehrungszeichen.
 - **Start im Hintergrund:** Aufrufschalter `--hidden`. Das Fenster ist in
   `tauri.conf.json` unsichtbar angelegt und wird sonst im Setup gezeigt.
+- **Alles aus/an:** „Alles aus“ setzt den Sammeleffekt auf Aus und merkt sich
+  den vorherigen (`AppState::toggle_blackout`). Der zweite Klick holt ihn
+  zurueck, die Effekte der Zonen bleiben dabei ohnehin im Profil. Nach einem
+  Neustart ist der vorherige Sammeleffekt vergessen, dann gelten die Zonen.
 - **Nur eine Instanz** ueber `tauri-plugin-single-instance`. Geraete und
   Effektmaschine fahren erst im Setup hoch, also nach dieser Pruefung. Vorher
   hatte ein zweiter Start alle Geraete geoeffnet und das Startprofil
@@ -348,6 +390,29 @@ Hier festgehalten, damit sie kein zweites Mal Zeit kosten.
   jedem Neubauen muss `packaging/desktop/install.sh` erneut laufen, sonst
   startet die Verknuepfung stillschweigend einen alten Stand. Pruefen mit
   `cmp ~/.local/bin/urblightning target/release/urblightning`.
+- **Fensterknoepfe unter Wayland mit NVIDIA.** GTK zeichnet die Leiste dort
+  selbst, und im Fenstermodus kamen keine Klicks an. Schliessen ging erst nach
+  dem Maximieren. `main.rs` setzt deshalb unter NVIDIA `GDK_BACKEND=x11`, wenn
+  XWayland laeuft. Modrinth braucht auf demselben Rechner aus demselben Grund
+  X11.
+- **Leerer gruener Rahmen nach Erfolgsmeldungen.** `.alert` setzt
+  `display: flex` und hebt damit `hidden` auf. Die Hinweiszeile muss beim
+  Ausblenden auch ihre Klasse verlieren.
+- **Ein noch scharfer Direktmodus beim Start.** Wurde das Board nicht
+  freigegeben, enthaelt der gelesene Zustand die Hoechstlaengen 200 und 240.
+  Als Vorlage uebernommen, zeigte die Oberflaeche 240 LEDs, und Effekte kamen
+  nicht mehr an. Der Zustand wird jetzt verworfen.
+- **Streifenlaenge sprang zurueck.** Das Feld zeigte den Wert des Geraets,
+  und das Neuladen der Oberflaeche lief der Effektmaschine voraus. Die Laenge
+  steht jetzt im Profil, das Feld zeigt diesen Wert.
+- **Luefter wurden dunkel, als die Grafikkarte umgestellt wurde.** JRAINBOW2
+  war zu kurz eingestellt (49), im Direktmodus blieb der Rest des Streifens
+  schwarz. Am Zielrechner braucht JRAINBOW2 71.
+- **Zwei Programme am SMBus.** Beim Anmelden lief das OpenRGB-Profil
+  gleichzeitig mit urblightning, eine Riegelkennung kam als `UDA0-E6K5-0101`
+  an und der Riegel fehlte. Die Kennung wird jetzt mehrfach gelesen, und der
+  OpenRGB-Autostart ist am Zielrechner abgeschaltet
+  (`~/.config/OpenRGB/autostart-backup/openrgb-preset.desktop`).
 
 ## Was noch offen ist
 
@@ -360,15 +425,16 @@ Die groesseren Vorhaben stehen sortiert in `ROADMAP.md`.
    unter `backend/others/SKLocation.js`. Ohne sie wird das Raster der Tastatur
    als durchgehende Kette gefuehrt, was fuer laufende Effekte reicht, fuer eine
    Beleuchtung einzelner Tasten aber nicht.
-3. **Bruecke zu OpenRGB** als Rueckfallweg fuer Geraete ohne eigenen Treiber,
-   etwa Speicherriegel ueber den SMBus. Vorgesehen in den Einstellungen unter
-   `openrgb_bridge`, noch nicht umgesetzt.
+3. **Bruecke zu OpenRGB** als Rueckfallweg fuer Geraete ohne eigenen Treiber.
+   Vorgesehen in den Einstellungen unter `openrgb_bridge`, noch nicht
+   umgesetzt. Die Speicherriegel brauchen sie nicht mehr, sie haben einen
+   eigenen Treiber.
 4. **Auslieferung.** AppImage und Debian-Paket sind in `tauri.conf.json`
    vorbereitet, aber noch nie gebaut worden. Es gibt bisher keine Ablaeufe fuer
    automatische Erstellung.
 5. **PDF-Fassung der Doku.** `docs/build-pdf.sh` ist geschrieben, aber noch nie
-   ausgefuehrt worden. Nur `sharkoon-sgm50w.pdf` ist erzeugt, von Hand ueber
-   das Brave-Flatpak, das das Skript nicht findet:
+   ausgefuehrt worden. Die PDFs unter `docs/protokolle/` sind von Hand ueber
+   das Brave-Flatpak erzeugt, das das Skript nicht findet:
    `flatpak run com.brave.Browser --headless=new --disable-gpu
    --no-pdf-header-footer --print-to-pdf=<ziel>.pdf file://<quelle>.html`
 6. **DPI-Stufen der Sharkoon-Maus.** Sie stehen lesbar im Speicher, ihre
@@ -377,6 +443,11 @@ Die groesseren Vorhaben stehen sortiert in `ROADMAP.md`.
 7. **Ladestand der Sharkoon-Maus in der Oberflaeche.** Das Kommando ist
    bekannt und wird bereits verwendet.
 8. **Gemerkte Farbe fuer Statisch und Atmen** ueberlebt keinen Neustart.
+9. **Speicherriegel nach dem Einschalten.** Dass urblightning sie ohne OpenRGB
+   selbst auf ihre Adressen verteilt, ist noch nicht nach einem Kaltstart
+   beobachtet.
+10. **Gerechnete Effekte auf den Riegeln** bremsen das Board, weil der SMBus
+    langsam ist. Abhilfe waere ein eigener Faden fuer die Riegel.
 
 ## Einrichtung auf einem frischen System
 
@@ -441,3 +512,7 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | Autostart | Einstellungen, Start mit der Anmeldung, Startprofil, eine Instanz |
 | Meldungen | Erfolgsmeldungen verschwinden, erledigte Fehler auch |
 | Sharkoon-Tastatur | VIA auf QMK, eigene Effektlisten der Geraete als Kacheln |
+| Mainboard B650 EDGE, RAM | Board-Profile, eigene Streifenpakete, ENE-Riegel als Zonen, Alles aus/an |
+| RAM-Kennung | verstuemmelte Kennung beim gleichzeitigen Zugriff erneut lesen |
+| Fensterleiste | unter NVIDIA ueber X11, leere Hinweisleiste behoben |
+| Doku Mainboard und RAM | Protokollseiten, Projektstand, Roadmap, udev-Regel fuer den SMBus |

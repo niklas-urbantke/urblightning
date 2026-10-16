@@ -4,7 +4,7 @@ Wünsche für die Weiterentwicklung auf dem Rechner mit MSI MPG B650 EDGE WIFI,
 Sharkoon SKILLER SGM50W und SGK50 S3. Sortiert vom einfachsten zum
 aufwendigsten Vorhaben. Was erledigt ist, wandert nach `PROJECT_STATE.md`.
 
-Stand: 13.10.2026
+Stand: 16.10.2026
 
 ## Erledigt
 
@@ -17,42 +17,30 @@ Stand: 13.10.2026
   zuletzt verwendeter Zustand in `last-state.json`.
 - **Tastatur SGK50 S3 über VIA**, am 15.10.2026. Alle 46 Effekte der Firmware als
   Kacheln, Zustand lesbar, Änderungen im Arbeitsspeicher, Sichern auf Wunsch.
+- **Mainboard MSI MPG B650 EDGE WIFI**, am 15.10.2026. Platine (JPIPE1),
+  Grafikkarte an JRAINBOW1 und Lüfter an JRAINBOW2, Firmware-Effekte und
+  Direktmodus, Streifenlänge im Profil. JRGB1/2 sind nicht belegt und
+  ausgeblendet.
+- **RAM T-Force Delta als Zonen des Mainboards**, am 16.10.2026. Eigener
+  Treiber für den ENE-Baustein am SMBus statt der OpenRGB-Brücke,
+  Firmware-Effekte und Direktmodus. Der OpenRGB-Autostart ist dafür
+  abgeschaltet.
+- **„Alles aus“ schaltet auch wieder an**, am 16.10.2026.
 
-## 2. Mainboard MSI MPG B650 EDGE WIFI (MS-7E10, `1462:7E10`)
+## 4. Brücke zu OpenRGB: übrige Geräte
 
-**Aufwand: klein bis mittel.** Steuert die Onboard-Beleuchtung und die
-ARGB-Lüfter an den Board-Anschlüssen.
+**Aufwand: mittel.** Deckt zugleich einen großen Teil von Punkt 6 ab. Am
+Zielrechner derzeit ohne Bedarf: die Grafikkarte hängt an JRAINBOW1 des
+Boards, der RAM hat einen eigenen Treiber.
 
-- Der vorhandene Treiber ist für die 185-Byte-Generation geschrieben
-  (MS-7C56). Das B650 EDGE hat am Gerät gelesen **dieselben Berichte**:
-  Feature `0x52` mit 185 Byte, `0x53` mit 725 Byte für den Direktmodus.
-- Zu tun: Kennung `7E10` aufnehmen und die **Zonenbelegung** prüfen. Die
-  Lage der Zonen im Block hängt vom Board ab (JRGB, JRAINBOW, JARGB,
-  Onboard). Vorgehen wie bei der Maus: Bericht `0x52` lesen, in Mystic Light
-  unter Windows oder per OpenRGB eine Zone ändern, vergleichen.
-- Warnung aus dem Projektstand gilt weiter: **Byte 184 bleibt null**, sonst
-  Flash-Schreibvorgang mit Risiko.
-- Lüfter: hängen sie an den ARGB-Anschlüssen des Boards, kommen sie damit
-  automatisch mit. Hängen sie an einem eigenen Lüfter-Controller, siehe
-  Punkt 4.
-
-## 4. Brücke zu OpenRGB: Grafikkarte, RAM, übrige Geräte
-
-**Aufwand: mittel.** Deckt zugleich einen großen Teil von Punkt 6 ab.
-
-- Grafikkarte GeForce RTX 4070 und RAM werden über den SMBus angesteuert
-  (`i2c_piix4` ist geladen, `/dev/i2c-*` vorhanden). Das beherrscht OpenRGB
-  bereits für sehr viele Modelle, die Protokolle nachzubauen wäre aufwendig
-  und ungetestet riskant.
 - Weg: OpenRGB als Server laufen lassen (`openrgb --server`, Port 6742) und
   über sein offenes SDK-Protokoll ansprechen. Jedes dort erkannte Gerät
   erscheint in urblightning als eigenes Gerät mit Direktmodus.
 - Vorgesehen ist das schon: Einstellung `openrgb_bridge`, `DeviceId::from_raw`
   für Geräte ohne eigene USB-Kennung.
-- Offen: genaues Modell der RTX 4070 (Hersteller der Karte) und der RAM-Riegel.
-  Lässt sich in OpenRGB ablesen.
 - Doppelbelegung vermeiden: Geräte mit eigenem Treiber in urblightning
-  (Board, Mäuse, Tastatur) in OpenRGB ausblenden oder hier überspringen.
+  (Board, RAM, Mäuse, Tastatur) in OpenRGB ausblenden oder hier überspringen.
+  Zwei Programme am selben SMBus stören sich nachweislich.
 
 ## 5. Selbsttätige Aktualisierung
 
@@ -94,7 +82,7 @@ zu Lüfter 2.
   jeder Leuchtdiode. Danach sind Wellen in beliebiger Richtung, Kugeln, die
   sich ausbreiten, und Ähnliches möglich.
 - **Zeitleiste:** Eigene Effekte aus Schlüsselbildern mit Farben und Zeiten.
-- **Voraussetzung:** Geräte mit Direktmodus. Board (Punkt 2) und
+- **Voraussetzung:** Geräte mit Direktmodus. Board, RAM und
   OpenRGB-Geräte (Punkt 4) können das, die Mäuse nicht: jedes Bild wäre dort
   ein Schreibvorgang im Dauerspeicher. Sie bleiben bei Firmware-Effekten.
 - Speichern in Profilen (Anordnung gehört zum Rechner, Effekte zum Profil).
@@ -102,5 +90,9 @@ zu Lüfter 2.
 ## Kleinere offene Punkte
 
 - Akkustand der SGM50W in der Oberfläche. Das Kommando ist bekannt.
+- Gerechnete Effekte auf dem RAM bremsen das Board, der SMBus braucht rund
+  16 ms je Riegel und Bild. Eigener Faden für die Riegel.
+- Nach einem Kaltstart prüfen, ob urblightning die Riegel ohne OpenRGB selbst
+  verteilt.
 - DPI-Stufen der SGM50W: Kodierung klären, dann DPI und Abfragerate anbieten.
 - PDF-Fassungen der Doku erzeugen (`docs/build-pdf.sh`).

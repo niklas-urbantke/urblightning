@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protokoll ENE-Speicherriegel</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>ENE-Speicherriegel</h1>
+    <p class="untertitel">RGB-Arbeitsspeicher mit ENE-Steuerbaustein am SMBus, hier T-Force Delta mit Baustein AUDA0-E6K5-0101</p>
+    <p class="stand">Stand 16.10.2026. Umgesetzt in <code>crates/urb-drivers/src/ene/</code>.</p>
+
+    <div class="gefahr">
+      <p>
+        <strong>Nie <code>0xAA</code> in das Uebernahmeregister schreiben.</strong>
+        Der Wert legt den Zustand im Flash des Riegels ab. Das ist fuer den
+        Betrieb nicht noetig, und ein Fehler dort laesst sich ohne
+        Herstellerwerkzeug nicht beheben. urblightning sperrt den Wert
+        namentlich und prueft jeden Schreibvorgang. Die Riegel behalten ihren
+        Effekt deshalb nur bis zum Ausschalten.
+      </p>
+    </div>
+
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Aus dem Treiber von OpenRGB unter
+      <code>Controllers/ENESMBusController/</code>, frueher als ASUS Aura
+      bekannt. OpenRGB steuert diese Riegel seit Jahren an, am Zielrechner
+      setzte bis zum 16.10.2026 ein OpenRGB-Profil bei jeder Anmeldung ihre
+      Farbe. Abgleich am Geraet: Kennung, LED-Zahl und gelesener Effekt
+      stimmen mit dem ueberein, was OpenRGB anzeigt.
+    </p>
+
+    <h2>Bus und Adressen</h2>
+    <p>
+      Die Riegel haengen am SMBus des Chipsatzes, bei AMD am ersten Anschluss
+      des PIIX4-Bausteins (<code>SMBus PIIX4 adapter port 0</code>, am
+      Zielrechner <code>/dev/i2c-1</code>). Zugriff ueber
+      <code>/dev/i2c-*</code> mit dem Kernelaufruf <code>I2C_SMBUS</code>, die
+      Adresse waehlt vorher <code>I2C_SLAVE</code>. An Adressen, an denen ein
+      Kerneltreiber haengt, etwa die SPD-Bausteine mit <code>spd5118</code>,
+      kommt man so nicht heran.
+    </p>
+    <p>
+      Nach dem Einschalten melden sich alle Riegel gemeinsam an
+      <code>0x77</code>. Bevor sie einzeln ansprechbar sind, werden sie
+      verteilt, genau wie bei OpenRGB:
+    </p>
+    <pre><code>fuer jeden Steckplatz 0 bis 7:
+  antwortet an 0x77 niemand mehr, ist alles verteilt
+  naechste freie Adresse aus 0x70 bis 0x77 suchen
+  an 0x77: Register 0x80F8 = Steckplatz
+  an 0x77: Register 0x80F9 = Adresse &lt;&lt; 1</code></pre>
+    <p>
+      Nur der Riegel im gewaehlten Steckplatz nimmt die Adresse an. Am
+      Zielrechner stecken die beiden Riegel in den Steckplaetzen 1 und 3 und
+      landen deshalb an <code>0x71</code> und <code>0x73</code>. Bevor
+      urblightning verteilt, prueft es zusaetzlich, ob an <code>0x77</code>
+      wirklich ein ENE-Baustein antwortet.
+    </p>
+
+    <h2>Erkennung</h2>
+    <p>
+      Ein ENE-Baustein liefert in den SMBus-Registern <code>0xA0</code> bis
+      <code>0xAF</code> deren eigene Nummer ab null zurueck. Danach wird die
+      Kennung gelesen. Angesteuert werden nur Bausteine, deren Registerlage am
+      Geraet bestaetigt ist, derzeit nur <code>AUDA0-E6K5-0101</code>. Andere
+      Fassungen haben die Farben an anderer Stelle.
+    </p>
+    <div class="hinweis">
+      <p>
+        Greift ein zweites Programm zugleich auf den Riegel zu, verschiebt es
+        den Registerzeiger, und die Kennung kommt verstuemmelt an. Beim
+        Anmelden geschah das mit OpenRGB: gelesen wurde
+        <code>UDA0-E6K5-0101</code>, und der Riegel fehlte. Eine unbekannte
+        Kennung wird deshalb bis zu viermal gelesen. Dauerhaft hilft nur, dass
+        kein zweites Programm die Riegel beschreibt.
+      </p>
+    </div>
+
+    <h2>Registerzugriff</h2>
+    <p>
+      Der Baustein hat einen eigenen 16-Bit-Adressraum. Jeder Zugriff setzt
+      zuerst die Adresse und liest oder schreibt dann:
+    </p>
+    <table>
+      <tr><th>SMBus-Befehl</th><th>Art</th><th>Zweck</th></tr>
+      <tr><td><code>0x00</code></td><td>Wort schreiben</td><td>Registeradresse setzen, Bytes vertauscht</td></tr>
+      <tr><td><code>0x81</code></td><td>Byte lesen</td><td>Register lesen</td></tr>
+      <tr><td><code>0x01</code></td><td>Byte schreiben</td><td>Register schreiben</td></tr>
+      <tr><td><code>0x03</code></td><td>Block schreiben</td><td>bis zu drei Register am Stueck</td></tr>
+    </table>
+    <p>
+      Nimmt der Bus keine Bloecke an, geht es Byte fuer Byte ueber
+      <code>0x01</code> weiter, der Baustein zaehlt die Adresse selbst hoch.
+      Ein Zugriff dauert am Zielrechner rund eine Millisekunde.
+    </p>
+
+    <h2>Register</h2>
+    <table>
+      <tr><th>Register</th><th>Laenge</th><th>Inhalt</th></tr>
+      <tr><td><code>0x1000</code></td><td>16</td><td>Kennung des Bausteins, mit Null beendet</td></tr>
+      <tr><td><code>0x1C00</code></td><td>64</td><td>Bestueckungstabelle, LED-Zahl an Stelle 2</td></tr>
+      <tr><td><code>0x8020</code></td><td>1</td><td>1 Direktmodus, 0 eingebaute Effekte</td></tr>
+      <tr><td><code>0x8021</code></td><td>1</td><td>Effektnummer</td></tr>
+      <tr><td><code>0x8022</code></td><td>1</td><td>Tempo, 0 am schnellsten bis 4 am langsamsten</td></tr>
+      <tr><td><code>0x8023</code></td><td>1</td><td>Richtung, 0 vorwaerts</td></tr>
+      <tr><td><code>0x80A0</code></td><td>1</td><td>Uebernahme: 1 anwenden, <code>0xAA</code> gesperrt</td></tr>
+      <tr><td><code>0x80F8</code>, <code>0x80F9</code></td><td>1</td><td>Steckplatz und neue Adresse, nur beim Verteilen</td></tr>
+      <tr><td><code>0x8100</code></td><td>3 je LED</td><td>Farben im Direktmodus</td></tr>
+      <tr><td><code>0x8160</code></td><td>3 je LED</td><td>Farben der eingebauten Effekte</td></tr>
+    </table>
+    <p>
+      Die Farben stehen in der Reihenfolge <strong>Rot, Blau, Gruen</strong>.
+      Die Register <code>0x8100</code> und <code>0x8160</code> gelten ab
+      Fassung 2 des Bausteins, aeltere liegen bei <code>0x8000</code> und
+      <code>0x8010</code>. Eine eigene Helligkeit gibt es nicht,
+      urblightning rechnet sie in die Farben ein.
+    </p>
+
+    <h2>Effekte</h2>
+    <table>
+      <tr><th class="zahl">Nr.</th><th>Baustein</th><th>Zuordnung in urblightning</th></tr>
+      <tr><td class="zahl">0</td><td>Off</td><td>Aus</td></tr>
+      <tr><td class="zahl">1</td><td>Static</td><td>Statisch</td></tr>
+      <tr><td class="zahl">2</td><td>Breathing</td><td>Atmen</td></tr>
+      <tr><td class="zahl">3</td><td>Flashing</td><td>Blitz</td></tr>
+      <tr><td class="zahl">4</td><td>Spectrum Cycle</td><td>Farbwechsel</td></tr>
+      <tr><td class="zahl">5</td><td>Rainbow</td><td>Regenbogen</td></tr>
+      <tr><td class="zahl">7</td><td>Chase Fade</td><td>Welle</td></tr>
+      <tr><td class="zahl">13</td><td>Random Flicker</td><td>Funkeln</td></tr>
+    </table>
+    <p>Ein eingebauter Effekt wird so gesetzt, wie OpenRGB es tut:</p>
+    <pre><code>0x8021 = Effekt, 0x8022 = Tempo, 0x8023 = Richtung, 0x80A0 = 1
+0x8160 = Farben, falls der Effekt sie verwendet
+0x8020 = 0, 0x80A0 = 1</code></pre>
+
+    <h2>Direktmodus</h2>
+    <p>
+      Einmal <code>0x8020 = 1</code> und <code>0x80A0 = 1</code>, danach gehen
+      die Farben je Bild nach <code>0x8100</code>, ohne erneute Uebernahme.
+      Acht LEDs sind acht Bloecke zu je zwei Zugriffen, also rund 16
+      Millisekunden je Riegel. urblightning schickt deshalb nur Bilder, die
+      sich vom vorigen unterscheiden. Laeuft ein gerechneter Effekt auf den
+      Riegeln, wird trotzdem das ganze Board langsamer mit Bildern versorgt.
+      Zurueck zu den eingebauten Effekten geht es mit <code>0x8020 = 0</code>.
+    </p>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Gehoert zu
+      <code>crates/urb-drivers/src/ene/protocol.rs</code>.
+    </p>
+  </body>
+</html>
