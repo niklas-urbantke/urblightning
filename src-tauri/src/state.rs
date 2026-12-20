@@ -144,6 +144,22 @@ impl AppState {
         Ok(())
     }
 
+    /// Legt fest, welche Geraete der Nutzer besitzt, und sucht sie neu.
+    ///
+    /// Die Suche laeuft in der Effektmaschine, weil die Geraete dort liegen.
+    /// Danach steht das Arbeitsprofil wieder auf der Hardware, soweit es
+    /// Geraete dazu gibt.
+    pub fn set_selected_models(&self, keys: Vec<String>) -> Result<()> {
+        let settings = AppSettings { selected_models: Some(keys), ..self.settings() };
+        self.save_settings(settings)?;
+
+        let selection = self.settings().model_selection();
+        let profile = self.working_profile();
+        self.engine
+            .reprobe(selection, profile)
+            .map_err(Error::transport)
+    }
+
     /// Uebernimmt am Geraet selbst umgestellte Effekte in das Arbeitsprofil.
     ///
     /// Geschrieben wird dabei nichts, das Geraet zeigt den Zustand ja bereits.

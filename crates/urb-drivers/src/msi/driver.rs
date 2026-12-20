@@ -1,8 +1,8 @@
 //! Treiber fuer MSI-Mainboards mit Mystic-Light-Beleuchtung.
 
 use urb_core::{
-    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, EffectKind, EffectSettings, Error,
-    Result, Zone,
+    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, DeviceModel, EffectKind,
+    EffectSettings, Error, Result, Zone,
 };
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
@@ -16,6 +16,10 @@ use crate::transport::hid::{HidTransport, InterfaceFilter};
 pub const DRIVER_NAME: &str = "msi-mystic-light";
 
 const VENDOR_MSI: u16 = 0x1462;
+
+/// Katalogeintrag der Speicherriegel. Sie haengen am SMBus und haben keine
+/// USB-Kennung, brauchen also einen eigenen Schluessel.
+const DRAM_MODEL_KEY: &str = "ene-dram";
 
 // Welche Boards angesprochen werden, steht in `BOARDS` im Protokollmodul.
 // Die eigentliche Pruefung ist die Laenge des Konfigurationspakets, das das
@@ -40,13 +44,36 @@ impl DriverFactory for MysticLightFactory {
         DRIVER_NAME
     }
 
+    fn models(&self) -> Vec<DeviceModel> {
+        let mut models: Vec<DeviceModel> = BOARDS
+            .iter()
+            .map(|board| {
+                DeviceModel::usb(DRIVER_NAME, VENDOR_MSI, board.product_id, board.model, "MSI", DeviceKind::Motherboard)
+            })
+            .collect();
+
+        models.push(
+            DeviceModel::raw(DRIVER_NAME, DRAM_MODEL_KEY, "RGB-Speicherriegel (ENE)", "ENE", DeviceKind::Memory)
+                .with_note(
+                    "Riegel mit ENE-Baustein am SMBus, etwa T-Force Delta. Sie erscheinen als \
+                     zusätzliche Zonen des Mainboards. Nur ankreuzen, wenn kein zweites Programm \
+                     am SMBus arbeitet: OpenRGB und urblightning stören sich dort.",
+                ),
+        );
+        models
+    }
+
     fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>> {
         let mut devices: Vec<Box<dyn RgbDevice>> = Vec::new();
         // Die Speicherriegel stecken im ersten erkannten Board
         let mut dram = None;
         let mut dram_searched = false;
+        let wants_dram = context.wants(&urb_core::ModelKey::from_raw(DRAM_MODEL_KEY));
 
         for board in &BOARDS {
+            if !context.wants(&urb_core::ModelKey::usb(DRIVER_NAME, VENDOR_MSI, board.product_id)) {
+                continue;
+            }
             let filter = InterfaceFilter::new(VENDOR_MSI, board.product_id);
             for (index, opened) in HidTransport::open_all(&context.hid, &filter).into_iter().enumerate() {
                 let transport = match opened {
@@ -57,7 +84,7 @@ impl DriverFactory for MysticLightFactory {
                     }
                 };
 
-                if !dram_searched {
+                if wants_dram && !dram_searched {
                     dram = DramSet::discover();
                     dram_searched = true;
                 }

@@ -34,6 +34,8 @@ async function call(command, args = {}) {
 
 export const backend = {
   listDevices: () => call("list_devices"),
+  listModels: () => call("list_models"),
+  setSelectedModels: (keys) => call("set_selected_models", { keys }),
   setZoneLedCount: (device, zoneIndex, ledCount) =>
     call("set_zone_led_count", { device, zoneIndex, ledCount }),
   setDeviceSetting: (device, key, value) =>

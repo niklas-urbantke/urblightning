@@ -12,13 +12,31 @@ use crate::timing::{deterministic_noise, RenderContext};
 /// Farbkreis ueber die Zone verteilt, wandert mit der Zeit.
 pub fn rainbow(effect: &EffectSettings, context: &RenderContext, frame: &mut ZoneFrame) {
     let offset = context.phase(effect);
-    let count = frame.len().max(1) as f32;
 
     for (index, led) in frame.leds.iter_mut().enumerate() {
-        let position = index as f32 / count;
-        *led = Hsv::from_hue((position + offset) * 360.0)
+        *led = Hsv::from_hue((context.position(index) + offset) * 360.0)
             .to_rgb()
             .scaled(effect.brightness);
+    }
+}
+
+/// Derselbe Farbkreis, aber stehend.
+///
+/// Gerechnet wird er nur ein einziges Mal, weil sich nichts aendert: der Plan
+/// meldet ihn als unbewegt, und die Effektmaschine schreibt dann genau ein
+/// Bild. Jede Zone zeigt einen vollen Farbkreis, auf der Razer-Maus also
+/// beide Flanken je einen.
+///
+/// Die Laufrichtung dreht ihn um. Das ist die einzige Wirkung, die sie hier
+/// noch haben kann, und sie entscheidet, an welchem Ende Rot liegt. Damit
+/// lassen sich zwei gegenueberliegende Streifen spiegeln.
+pub fn rainbow_still(effect: &EffectSettings, context: &RenderContext, frame: &mut ZoneFrame) {
+    for (index, led) in frame.leds.iter_mut().enumerate() {
+        let position = match effect.direction {
+            urb_core::Direction::Forward => context.position(index),
+            urb_core::Direction::Backward => 1.0 - context.position(index),
+        };
+        *led = Hsv::from_hue(position * 360.0).to_rgb().scaled(effect.brightness);
     }
 }
 
@@ -29,12 +47,11 @@ pub fn rainbow(effect: &EffectSettings, context: &RenderContext, frame: &mut Zon
 /// zwischen Ende und Anfang einen harten Sprung.
 pub fn wave(effect: &EffectSettings, context: &RenderContext, frame: &mut ZoneFrame) {
     let offset = context.phase(effect);
-    let count = frame.len().max(1) as f32;
     let from = effect.color(0);
     let to = effect.color(1);
 
     for (index, led) in frame.leds.iter_mut().enumerate() {
-        let position = (index as f32 / count + offset).rem_euclid(1.0);
+        let position = (context.position(index) + offset).rem_euclid(1.0);
         let mixed = if position < 0.5 {
             position * 2.0
         } else {
@@ -156,5 +173,57 @@ mod tests {
         twinkle(&settings, &RenderContext::new(1.5, 30), &mut second);
 
         assert_eq!(first, second);
+    }
+    #[test]
+    fn the_still_rainbow_looks_the_same_at_any_time() {
+        let settings = effect(EffectKind::RainbowStill, vec![]);
+        let mut early = ZoneFrame::new(0, 20);
+        let mut late = ZoneFrame::new(0, 20);
+
+        rainbow_still(&settings, &RenderContext::new(0.0, 20), &mut early);
+        rainbow_still(&settings, &RenderContext::new(9999.0, 20), &mut late);
+
+        assert_eq!(early, late);
+    }
+
+    #[test]
+    fn the_still_rainbow_spreads_the_whole_circle() {
+        let settings = effect(EffectKind::RainbowStill, vec![]);
+        let mut frame = ZoneFrame::new(0, 20);
+        rainbow_still(&settings, &RenderContext::new(0.0, 20), &mut frame);
+
+        // Erste LD rot, in der Mitte Cyan: der Kreis ist einmal durchlaufen
+        assert!(frame.leds[0].r > 240 && frame.leds[0].g < 20);
+        let middle = frame.leds[10];
+        assert!(middle.g > 200 && middle.b > 200 && middle.r < 40, "Mitte war {middle:?}");
+    }
+
+    #[test]
+    fn every_zone_shows_the_whole_circle_on_its_own() {
+        let settings = effect(EffectKind::RainbowStill, vec![]);
+
+        // Eine Flanke der Razer-Maus hat neun Punkte und zeigt trotzdem den
+        // ganzen Kreis, nicht einen Ausschnitt
+        let mut flank = ZoneFrame::new(2, 9);
+        rainbow_still(&settings, &RenderContext::new(0.0, 9), &mut flank);
+
+        assert!(flank.leds[0].r > 240, "die Flanke beginnt bei Rot");
+        assert!(flank.leds.iter().any(|led| led.g > 200), "Grün fehlt");
+        assert!(flank.leds.iter().any(|led| led.b > 200), "Blau fehlt");
+    }
+
+    #[test]
+    fn two_flanks_can_be_mirrored_with_the_direction() {
+        let forward = EffectSettings { direction: urb_core::Direction::Forward, ..effect(EffectKind::RainbowStill, vec![]) };
+        let backward = EffectSettings { direction: urb_core::Direction::Backward, ..effect(EffectKind::RainbowStill, vec![]) };
+
+        let mut left = ZoneFrame::new(2, 9);
+        let mut right = ZoneFrame::new(3, 9);
+        rainbow_still(&forward, &RenderContext::new(0.0, 9), &mut left);
+        rainbow_still(&backward, &RenderContext::new(0.0, 9), &mut right);
+
+        // Beide beginnen bei Rot, laufen aber in verschiedene Richtungen
+        assert!(left.leds[0].r > 240 && right.leds[0].r > 240);
+        assert_ne!(left.leds[1], right.leds[1]);
     }
 }

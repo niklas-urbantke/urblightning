@@ -58,6 +58,21 @@ impl LightingEngine {
         self.registry.infos()
     }
 
+    /// Tauscht die Geraete aus, etwa nachdem der Nutzer seine Auswahl
+    /// geaendert hat.
+    ///
+    /// Die bisherigen Geraete werden vorher freigegeben, damit keines im
+    /// Direktmodus dunkel stehen bleibt. Plaene und Puffer gelten danach
+    /// nicht mehr: sie zeigen auf Geraete, die es hier nicht mehr gibt. Der
+    /// Aufrufer muss anschliessend das Profil neu anwenden.
+    pub fn replace_registry(&mut self, registry: DeviceRegistry) {
+        self.registry.release_all();
+        self.registry = registry;
+        self.plans.clear();
+        self.buffers.clear();
+        self.started = Instant::now();
+    }
+
     pub fn device_count(&self) -> usize {
         self.registry.len()
     }
@@ -277,3 +292,4 @@ fn build_buffer(info: &DeviceInfo, entry: &DevicePlan) -> DeviceFrame {
 
     DeviceFrame::new(zones)
 }
+

@@ -15,7 +15,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use urb_core::{DeviceId, DeviceInfo, EffectSettings, Profile};
+use urb_core::{DeviceId, DeviceInfo, EffectSettings, ModelSelection, Profile};
 use urb_drivers::DeviceRegistry;
 
 use crate::engine::{DeviceFailure, LightingEngine};
@@ -37,6 +37,12 @@ const IDLE_TIMEOUT: Duration = Duration::from_millis(100);
 /// aufzubauen, der sich als Nachlaufen des Reglers bemerkbar macht.
 const COMMAND_QUEUE_DEPTH: usize = 8;
 
+/// So lange wird auf eine abgeschlossene Geraetesuche gewartet.
+///
+/// Gross genug fuer das Aufzaehlen aller USB-Geraete und das Oeffnen jedes
+/// einzelnen, auch wenn eines davon bockt.
+const REPROBE_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// Auftraege an die Effektmaschine.
 pub enum EngineCommand {
     ApplyProfile(Box<Profile>),
@@ -52,6 +58,17 @@ pub enum EngineCommand {
     },
     /// Einstellungen eines Geraets dauerhaft in dessen Flash-Speicher schreiben.
     Persist(DeviceId),
+    /// Geraete neu suchen, weil der Nutzer seine Auswahl geaendert hat.
+    ///
+    /// Das Profil kommt mit, weil die neuen Geraete sonst dunkel blieben, bis
+    /// der Nutzer etwas umstellt.
+    Reprobe {
+        selection: ModelSelection,
+        profile: Box<Profile>,
+        /// Wird geschlossen, sobald die Suche durch ist. Der Aufrufer wartet
+        /// darauf, sonst liest die Oberflaeche noch die alte Geraeteliste.
+        done: SyncSender<()>,
+    },
     Shutdown,
 }
 
@@ -105,6 +122,25 @@ impl EngineHandle {
         self.snapshot.lock().clone()
     }
 
+    /// Sucht die Geraete neu und wendet danach das Profil wieder an.
+    ///
+    /// Wartet, bis die Maschine fertig ist, hoechstens aber [`REPROBE_TIMEOUT`].
+    /// Ohne das Warten haette die Oberflaeche gleich danach noch die alte
+    /// Geraeteliste gelesen. Die Grenze schuetzt davor, dass ein haengendes
+    /// Geraet die Oberflaeche festhaelt.
+    pub fn reprobe(&self, selection: ModelSelection, profile: Profile) -> Result<(), &'static str> {
+        let (done, finished) = std::sync::mpsc::sync_channel(0);
+        self.send(EngineCommand::Reprobe { selection, profile: Box::new(profile), done })?;
+
+        match finished.recv_timeout(REPROBE_TIMEOUT) {
+            // Die Maschine hat den Griff fallen lassen, also ist sie fertig
+            Err(RecvTimeoutError::Disconnected) => Ok(()),
+            Err(RecvTimeoutError::Timeout) => Err("Die Gerätesuche dauert ungewöhnlich lange"),
+            // Geschickt wird nichts, geschlossen schon
+            Ok(()) => Ok(()),
+        }
+    }
+
     /// Schickt einen Auftrag. Schlaegt fehl, wenn die Maschine beendet wurde.
     pub fn send(&self, command: EngineCommand) -> Result<(), &'static str> {
         self.commands
@@ -152,7 +188,7 @@ fn run(
     requested_interval: Duration,
 ) {
     let mut engine = LightingEngine::new(registry);
-    let frame_interval = requested_interval.max(Duration::from_millis(
+    let mut frame_interval = requested_interval.max(Duration::from_millis(
         engine.slowest_frame_interval_ms() as u64,
     ));
 
@@ -168,6 +204,16 @@ fn run(
 
         match commands.recv_timeout(wait) {
             Ok(EngineCommand::Shutdown) => break,
+            Ok(EngineCommand::Reprobe { selection, profile, done }) => {
+                let failures = reprobe(&mut engine, selection, &profile);
+                // Ein anderes Geraet kann ein anderes Mindestmass fuer den
+                // Bildabstand verlangen
+                frame_interval = requested_interval
+                    .max(Duration::from_millis(engine.slowest_frame_interval_ms() as u64));
+                publish(&snapshot, &engine, failures);
+                // Erst jetzt ist die neue Liste veroeffentlicht
+                drop(done);
+            }
             Ok(command) => {
                 let failures = handle(&mut engine, command);
                 publish(&snapshot, &engine, failures);
@@ -225,8 +271,30 @@ fn handle(engine: &mut LightingEngine, command: EngineCommand) -> Vec<DeviceFail
             Err(error) => vec![DeviceFailure { device, message: error.to_string() }],
         },
 
-        // Wird in der Schleife abgefangen, bevor es hierher kommt
-        EngineCommand::Shutdown => Vec::new(),
+        // Werden in der Schleife abgefangen, bevor sie hierher kommen
+        EngineCommand::Reprobe { .. } | EngineCommand::Shutdown => Vec::new(),
+    }
+}
+
+/// Sucht die Geraete neu und setzt das Profil darauf um.
+///
+/// Scheitert die Suche, bleibt es bei den bisherigen Geraeten. Lieber die
+/// alte Auswahl weiter bedienen als mit gar keinem Geraet dastehen.
+fn reprobe(
+    engine: &mut LightingEngine,
+    selection: ModelSelection,
+    profile: &Profile,
+) -> Vec<DeviceFailure> {
+    match DeviceRegistry::probe_selected(selection) {
+        Ok(registry) => {
+            engine.replace_registry(registry);
+            tracing::info!("Geräte neu gesucht, {} gefunden", engine.device_count());
+            engine.apply_profile(profile)
+        }
+        Err(error) => {
+            tracing::warn!("Geräte ließen sich nicht neu suchen: {error}");
+            Vec::new()
+        }
     }
 }
 

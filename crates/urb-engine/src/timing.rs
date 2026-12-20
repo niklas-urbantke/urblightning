@@ -28,6 +28,15 @@ impl RenderContext {
         Self { elapsed_seconds, led_count }
     }
 
+    /// Wo eine LED in ihrer Zone liegt, von 0.0 bis knapp unter 1.0.
+    ///
+    /// Jede Zone ist fuer sich ein voller Durchlauf. Ein Regenbogen auf einer
+    /// Zone mit neun Punkten zeigt also den ganzen Farbkreis, nicht einen
+    /// Ausschnitt davon.
+    pub fn position(&self, index: usize) -> f32 {
+        index as f32 / self.led_count.max(1) as f32
+    }
+
     /// Position im Effektdurchlauf, 0.0 bis knapp unter 1.0.
     ///
     /// Die Laufrichtung dreht die Phase um, statt die Zeit rueckwaerts laufen zu

@@ -21,8 +21,8 @@
 use std::time::{Duration, Instant};
 
 use urb_core::{
-    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, DeviceSetting, EffectKind,
-    EffectSettings, Error, Result, SettingOption, Zone,
+    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, DeviceModel, DeviceSetting,
+    EffectKind, EffectSettings, Error, ModelKey, Result, SettingOption, Zone,
 };
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
@@ -91,7 +91,26 @@ impl DriverFactory for TrustMouseFactory {
         DRIVER_NAME
     }
 
+    fn models(&self) -> Vec<DeviceModel> {
+        vec![DeviceModel::usb(
+            DRIVER_NAME,
+            VENDOR_TRUST,
+            PRODUCT_GXT_923,
+            "Trust GXT 923 YBAR",
+            "Trust",
+            DeviceKind::Mouse,
+        )
+        .with_note(
+            "Jede Änderung schreibt den vollständigen Profilblock in den Dauerspeicher. \
+             urblightning führt deshalb auch DPI-Stufen und Abfragerate dieser Maus.",
+        )]
+    }
+
     fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>> {
+        if !context.wants(&ModelKey::usb(DRIVER_NAME, VENDOR_TRUST, PRODUCT_GXT_923)) {
+            return Vec::new();
+        }
+
         let filter =
             InterfaceFilter::new(VENDOR_TRUST, PRODUCT_GXT_923).with_interface(CONTROL_INTERFACE);
 

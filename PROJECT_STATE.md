@@ -3,17 +3,25 @@
 Diese Datei ist die Wahrheit ueber den Stand des Projekts. Sie wird bei jeder
 Aenderung mitgefuehrt. Wer neu dazukommt, braucht ausser diesem Repo nichts.
 
-Stand: 16.10.2026. Alle drei Geraete werden angesteuert und sind an der
-Hardware geprueft. Dazu kommt ein zweiter Rechner mit Fedora (Nobara) und
-NVIDIA-Grafik: Maus Sharkoon SKILLER SGM50W, Tastatur SGK50 S3, Mainboard MSI
-MPG B650 EDGE WIFI und RGB-Speicherriegel T-Force Delta, alle an der Hardware
-geprueft.
+Stand: 29.11.2026. Alle Geraete beider Rechner werden angesteuert und sind an
+der Hardware geprueft.
+
+Zwei Rechner: der erste mit Arch Linux, MSI MPG B550 Gaming Plus, Tastatur
+Trust GXT 871 ZORA und seit dem 29.11.2026 der Maus Razer Mamba Elite anstelle
+der Trust GXT 923 YBAR. Der zweite mit Fedora (Nobara) und NVIDIA-Grafik: Maus
+Sharkoon SKILLER SGM50W, Tastatur SGK50 S3, Mainboard MSI MPG B650 EDGE WIFI
+und RGB-Speicherriegel T-Force Delta.
+
+Seit dem 29.11.2026 ist die Anwendung nicht mehr an diese Hardware gebunden:
+sie bringt einen Katalog aller bekannten Modelle mit, und der Nutzer kreuzt an,
+was er besitzt. Siehe „Welche Geraete angesteuert werden“.
 
 ## Was das Projekt ist
 
-Eine Verwaltung der RGB-Beleuchtung unter Linux fuer einen konkreten Rechner:
-MSI MPG B550 Gaming Plus, Tastatur Trust GXT 871 ZORA, Maus Trust GXT 923 YBAR.
-Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
+Eine Verwaltung der RGB-Beleuchtung unter Linux. Entstanden fuer einen
+konkreten Rechner, inzwischen fuer jeden, dessen Geraete im Katalog stehen:
+der Nutzer waehlt aus, was er besitzt. Geschrieben in Rust mit Tauri,
+Oberflaeche als Webtechnik ohne Rahmenwerk.
 
 ## Zielrechner
 
@@ -21,7 +29,8 @@ Geschrieben in Rust mit Tauri, Oberflaeche als Webtechnik ohne Rahmenwerk.
 | --- | --- | --- | --- |
 | Mainboard | MSI MPG B550 Gaming Plus (MS-7C56) | 1462:7C56 | angesteuert, vier Zonen |
 | Tastatur | Trust GXT 871 ZORA | 145F:0348 | angesteuert, nur schreibend |
-| Maus | Trust GXT 923 YBAR | 145F:030F | angesteuert, urblightning fuehrt ihr Profil |
+| Maus | Trust GXT 923 YBAR | 145F:030F | angesteuert, urblightning fuehrt ihr Profil, nicht mehr angeschlossen |
+| Maus | Razer Mamba Elite | 1532:006C | angesteuert, vier Zonen mit 20 Punkten |
 | Grafikkarte | AMD Radeon RX 9060 XT (Navi 44) | PCI 2d:00.0 | keine Beleuchtung |
 | Maus (zweiter Rechner) | Sharkoon SKILLER SGM50W | 260D:1125 | angesteuert, liest ihren Zustand, Taste wird mitverfolgt |
 | Tastatur (zweiter Rechner) | Sharkoon SKILLER SGK50 S3 | 3555:3663 | angesteuert ueber VIA, 46 Effekte |
@@ -281,6 +290,98 @@ in `docs/protokolle/sharkoon-sgk50-s3.html`.
   Geraet stehen, das ihn kennt. Die Oberflaeche zeigt dann statt der
   allgemeinen Effekte die Kacheln des Geraets.
 
+### Razer Mamba Elite
+
+**Angesteuert** seit 29.11.2026, am selben Tag an der Hardware geprueft.
+Vollstaendige Angaben in `docs/protokolle/razer-mamba-elite.html`, Code in
+`crates/urb-drivers/src/razer/`.
+
+Hier musste nichts aus einer Herstellersoftware gewonnen werden: Razers
+Protokoll ist in zwei unabhaengigen offenen Projekten beschrieben, dem
+Kerneltreiber OpenRazer und der Geraetetabelle von OpenRGB. Beide stimmen fuer
+dieses Modell in jedem Punkt ueberein.
+
+- Interface 0, Usage Page `0x0001` Usage `0x0002`, Feature-Report `0x00` mit
+  90 Byte. Transaktionskennung `0x1F`. Pruefsumme XOR ueber Byte 2 bis 87.
+- Geschrieben wird mit `SET_REPORT`, die Quittung holt ein `GET_REPORT`.
+  Dazwischen meldet die Firmware kurz „beschaeftigt“, nachgefragt wird alle
+  zwei Millisekunden.
+- Kommandos: Klasse `0x0F` mit `0x02` Effekt, `0x03` Bild, `0x04` Helligkeit
+  setzen, `0x84` Helligkeit lesen, dazu Klasse `0x00` mit `0x81` fuer die
+  Firmware-Version. Mehr laesst sich mit dem Protokollmodul nicht bauen.
+- **Gesperrt:** Klasse `0x00`, Kommando `0x04` mit Argument `0x02` schaltet in
+  einen Werkspruefmodus. Tastenbelegung, DPI-Stufen und Profile werden gar
+  nicht erst angefasst.
+- Vier Zonen mit eigenen Kennungen: Mausrad `0x01`, Logo `0x04`, linke Flanke
+  `0x11` (9 Punkte), rechte Flanke `0x10` (9 Punkte). Im Bild liegen sie in
+  genau dieser Reihenfolge auf den Spalten 0 bis 19.
+- Razers *Wave* ist der **Regenbogen** von urblightning: ein Farbkreis ueber
+  alle zwanzig Punkte. Die *Welle* von urblightning verlaeuft zwischen zwei
+  Farben, die kennt die Firmware nicht und sie wird gerechnet.
+- Einen **stehenden Regenbogen** kennt die Firmware ebenfalls nicht, ihre
+  Welle laeuft immer. Er wird gerechnet und als ein einziges Bild geschrieben.
+  Jede Zone zeigt dabei einen vollen Farbkreis, beide Flanken also je einen.
+  So sieht auch Razers eigene Werbeaufnahme der Maus aus. Mit der Laufrichtung
+  lassen sich die beiden Flanken gegeneinander spiegeln.
+- Beim Beenden bleibt ein stehendes Bild unberuehrt, nur ein eingefrorener
+  bewegter Effekt wird durch Razers Welle ersetzt. Erkennbar ist das daran,
+  wie viele verschiedene Bilder seit dem Scharfschalten geschrieben wurden.
+- **Entscheidender Unterschied zu den beiden aelteren Maeusen:** die
+  Beleuchtung laesst sich fluechtig setzen. Gesammelt werden muss nichts, und
+  gerechnete Effekte sind unbedenklich. Dauerhaft abgelegt wird nur auf
+  Anweisung.
+- Die Laenge der Nutzdaten eines Bildes ist bei diesem Modell die Laenge der
+  Farbwerte plus fuenf; die meisten Razer-Geraete verlangen stattdessen die
+  feste Laenge `0x47`. Zwanzig Farben passen in einen Bericht, ein Bild ist
+  also ein Schreibvorgang. Auf seine Quittung wird nicht gewartet.
+- Den eingestellten Effekt gibt die Maus nicht heraus, nur die Helligkeit. Der
+  Treiber fuehrt ihn als Schattenkopie. Beim Oeffnen wird die Firmware-Version
+  gelesen, das ist die Probe vor dem ersten Schreibvorgang.
+- Beim Beenden bekommt sie Razers Welle, damit sie nicht auf dem Standbild
+  eines gerechneten Effekts stehen bleibt.
+
+**Am Geraet gemessen:**
+
+- Der Steuerkanal ist Interface 0 mit Usage Page `0x0001` und Usage `0x0002`,
+  wie vorhergesagt. Die uebrigen Sammlungen auf Interface 1 und 2 sind
+  Tastatur, Medientasten und Systemtasten.
+- Die Maus meldet Firmware 1.0 und beantwortet die Abfrage der Helligkeit je
+  Zone, beim ersten Lesen vier mal 255. Damit sind Transaktionskennung und
+  Pruefsumme bestaetigt.
+- Statisch, die Welle, das Umstellen auf das gerechnete Bild und rund
+  dreihundert Bilder am Stueck liefen ohne eine einzige Ablehnung durch.
+- Der Bildabstand richtet sich nach dem langsamsten offenen Geraet. Laeuft die
+  Trust-Tastatur mit, sind es deren 70 ms; ist nur die Maus ausgewaehlt, 33 ms.
+
+## Welche Geraete angesteuert werden
+
+Seit 29.11.2026. Frueher entschied allein die Erkennung, welche Geraete die
+Anwendung bedient. Das setzte voraus, dass jeder erkannte Treffer auch gewollt
+ist. Jetzt kehrt sich das um.
+
+- **Katalog** (`crates/urb-core/src/catalog.rs`): jede Treiberfabrik meldet
+  ueber `DriverFactory::models` die Modelle, die sie bedient. Ein Eintrag
+  beschreibt ein Modell, kein angestecktes Geraet, und hat einen stabilen
+  Schluessel wie `razer:1532:006c`, der in den Einstellungen landet.
+- Ein Modell kann mehrere USB-Kennungen tragen. Die Sharkoon-Maus meldet sich
+  ueber Kabel und ueber ihren Empfaenger verschieden und ist trotzdem ein
+  Geraet. Die Speicherriegel haben gar keine und stehen unter `ene-dram`.
+- **Auswahl** (`ModelSelection`): `selected_models` in den Einstellungen.
+  Ohne Eintrag hat noch niemand gewaehlt, dann gilt wie frueher alles, was
+  gefunden wird, und die Oberflaeche bittet einmal darum. Eine leere Liste
+  heisst dagegen ausdruecklich: keines.
+- Was nicht ausgewaehlt ist, wird **nicht einmal geoeffnet**. Das ist nicht
+  nur Anzeigesache: ein geoeffnetes Geraet bekommt beim Beenden einen
+  Abschlusszustand geschrieben, und das soll nur Geraeten widerfahren, die der
+  Nutzer urblightning anvertraut hat.
+- Eine geaenderte Auswahl wirkt sofort. `EngineCommand::Reprobe` gibt die
+  bisherigen Geraete frei, sucht neu und setzt das Arbeitsprofil darauf um.
+  Der Aufruf wartet, bis das durch ist, sonst laese die Oberflaeche gleich
+  danach noch die alte Liste. Scheitert die Suche, bleibt es bei den
+  bisherigen Geraeten.
+- In der Oberflaeche: `ui/src/components/device-picker.js`, erreichbar unter
+  der Geraeteliste und in den Einstellungen.
+
 ## Start, Einstellungen und Autostart
 
 Seit 15.10.2026. Einstellungen hinter dem Zahnrad in der Kopfzeile
@@ -458,6 +559,9 @@ Die groesseren Vorhaben stehen sortiert in `ROADMAP.md`.
    beobachtet.
 10. **Gerechnete Effekte auf den Riegeln** bremsen das Board, weil der SMBus
     langsam ist. Abhilfe waere ein eigener Faden fuer die Riegel.
+11. **Gerechnete Effekte ueber die Zonen der Razer-Maus hinweg**, also einmal
+    rund um die Maus. Dafuer braucht es die raeumliche Anordnung aus Punkt 7
+    der Roadmap.
 
 ## Einrichtung auf einem frischen System
 
@@ -527,3 +631,6 @@ Schreibt nur unterhalb von `~/.local`, kopiert dabei auch das Programm nach
 | Fensterleiste | unter NVIDIA ueber X11, leere Hinweisleiste behoben |
 | Doku Mainboard und RAM | Protokollseiten, Projektstand, Roadmap, udev-Regel fuer den SMBus |
 | Aktualisierung | aus dem Repository, Branch waehlbar, Bau und Neustart auf Klick |
+| Geraeteauswahl | Katalog der bekannten Modelle, Auswahl statt blosser Erkennung |
+| Razer Mamba Elite | erweiterte Matrix, vier Zonen, Firmware-Regenbogen und Direktmodus |
+| Regenbogen stehend | unbewegter Farbkreis, je Zone einmal, als einziges Bild |

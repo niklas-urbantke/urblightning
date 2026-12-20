@@ -163,7 +163,8 @@ pub fn native_mode(kind: EffectKind) -> Option<EneMode> {
         // Eine Welle in der gewaehlten Farbe kommt dem Lauflicht mit Auslaufen am naechsten
         EffectKind::Wave => Some(EneMode::ChaseFade),
         EffectKind::Twinkle => Some(EneMode::RandomFlicker),
-        EffectKind::ColorBreathing => None,
+        // Einen stehenden Regenbogen kennt die Firmware nicht, er wird gerechnet
+        EffectKind::ColorBreathing | EffectKind::RainbowStill => None,
     }
 }
 

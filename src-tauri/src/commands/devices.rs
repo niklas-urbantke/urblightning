@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use tauri::State;
-use urb_core::{DeviceId, DeviceInfo};
+use urb_core::{DeviceId, DeviceInfo, DeviceModel};
 
 use crate::commands::error::CommandResult;
 use crate::state::AppState;
@@ -38,6 +38,68 @@ pub fn list_devices(state: State<'_, AppState>) -> DeviceOverview {
             })
             .collect(),
     }
+}
+
+/// Der Katalog, wie die Oberflaeche ihn zur Auswahl anbietet.
+#[derive(Debug, Serialize)]
+pub struct CatalogView {
+    pub models: Vec<CatalogEntry>,
+    /// Ob der Nutzer schon einmal ausgewaehlt hat. Solange nicht, bittet die
+    /// Oberflaeche einmal darum.
+    pub chosen: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CatalogEntry {
+    #[serde(flatten)]
+    pub model: DeviceModel,
+    /// Ob dieses Modell gerade angesteuert wird.
+    pub selected: bool,
+    /// Ob gerade ein Geraet dieses Modells geoeffnet ist.
+    ///
+    /// Nur eine Aussage ueber die angekreuzten Modelle: was nicht ausgewaehlt
+    /// ist, wird gar nicht erst gesucht. Fehlt bei Modellen ohne USB-Kennung,
+    /// etwa den Speicherriegeln: sie erscheinen als Zonen eines anderen
+    /// Geraets und lassen sich so nicht wiederfinden.
+    pub present: Option<bool>,
+}
+
+/// Alle Modelle, die urblightning kennt, mit dem Stand der Auswahl.
+#[tauri::command]
+pub fn list_models(state: State<'_, AppState>) -> CatalogView {
+    let settings = state.settings();
+    let selection = settings.model_selection();
+    let open: Vec<String> = state
+        .snapshot()
+        .devices
+        .iter()
+        .map(|device| device.id.as_str().to_string())
+        .collect();
+
+    let models = urb_drivers::registry::catalog()
+        .into_iter()
+        .map(|model| {
+            // Die Geraetekennung ist der Modellschluessel plus Index, ein
+            // offenes Geraet beginnt also mit dem Schluessel
+            let prefix = format!("{}:", model.key);
+            let present = (!model.usb_ids.is_empty())
+                .then(|| open.iter().any(|id| id.starts_with(&prefix)));
+            CatalogEntry {
+                selected: selection.allows(&model.key),
+                present,
+                model,
+            }
+        })
+        .collect();
+
+    CatalogView { models, chosen: selection.is_chosen() }
+}
+
+/// Legt fest, welche Geraete der Nutzer besitzt, und sucht sie neu.
+#[tauri::command]
+pub fn set_selected_models(state: State<'_, AppState>, keys: Vec<String>) -> CommandResult<()> {
+    state.set_selected_models(keys)?;
+    Ok(())
 }
 
 /// Stellt ein, wie viele LEDs an einem adressierbaren Anschluss haengen.

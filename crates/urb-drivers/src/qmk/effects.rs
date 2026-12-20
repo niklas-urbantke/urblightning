@@ -103,7 +103,7 @@ pub fn for_kind(kind: EffectKind) -> Option<u8> {
         EffectKind::Rainbow => Some(13),
         EffectKind::Wave => Some(27),
         EffectKind::Twinkle => Some(23),
-        EffectKind::ColorBreathing | EffectKind::Flash => None,
+        EffectKind::ColorBreathing | EffectKind::Flash | EffectKind::RainbowStill => None,
     }
 }
 

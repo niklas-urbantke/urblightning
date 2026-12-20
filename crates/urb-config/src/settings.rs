@@ -1,6 +1,7 @@
 //! Anwendungseinstellungen, die kein Profil sind.
 
 use serde::{Deserialize, Serialize};
+use urb_core::{ModelKey, ModelSelection};
 
 /// Zugang zu einem laufenden OpenRGB-Server.
 ///
@@ -50,6 +51,12 @@ pub struct AppSettings {
     pub check_for_updates: bool,
     /// Branch, von dem aktualisiert wird. Ohne Angabe der ausgecheckte.
     pub update_branch: Option<String>,
+    /// Die Geraete, die der Nutzer besitzt, als Schluessel aus dem Katalog.
+    ///
+    /// Ohne Angabe hat noch niemand ausgewaehlt. Dann wird wie frueher alles
+    /// angesteuert, was gefunden wird, und die Oberflaeche bittet einmal um
+    /// die Auswahl. Eine leere Liste heisst dagegen ausdruecklich: keines.
+    pub selected_models: Option<Vec<String>>,
 }
 
 impl Default for AppSettings {
@@ -65,6 +72,7 @@ impl Default for AppSettings {
             openrgb_bridge: OpenRgbBridgeSettings::default(),
             check_for_updates: true,
             update_branch: None,
+            selected_models: None,
         }
     }
 }
@@ -83,6 +91,14 @@ impl AppSettings {
     pub fn frame_interval(&self) -> std::time::Duration {
         std::time::Duration::from_micros(1_000_000 / self.frame_rate.clamp(1, 60) as u64)
     }
+
+    /// Die Auswahl, wie die Treiber sie brauchen.
+    pub fn model_selection(&self) -> ModelSelection {
+        match &self.selected_models {
+            Some(keys) => ModelSelection::only(keys.iter().map(|key| ModelKey::from_raw(key.clone()))),
+            None => ModelSelection::Everything,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -96,6 +112,26 @@ mod tests {
 
         let settings = AppSettings { frame_rate: 0, ..Default::default() }.normalized();
         assert_eq!(settings.frame_rate, 1);
+    }
+
+    #[test]
+    fn without_a_choice_every_device_is_allowed() {
+        let settings = AppSettings::default();
+        assert!(!settings.model_selection().is_chosen());
+        assert!(settings.model_selection().allows(&ModelKey::from_raw("egal")));
+    }
+
+    #[test]
+    fn a_saved_choice_becomes_a_selection() {
+        let settings = AppSettings {
+            selected_models: Some(vec!["razer:1532:006c".to_string()]),
+            ..Default::default()
+        };
+        let selection = settings.model_selection();
+
+        assert!(selection.is_chosen());
+        assert!(selection.allows(&ModelKey::from_raw("razer:1532:006c")));
+        assert!(!selection.allows(&ModelKey::from_raw("trust:145f:030f")));
     }
 
     #[test]

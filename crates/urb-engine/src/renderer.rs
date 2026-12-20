@@ -19,6 +19,7 @@ pub fn render(effect: &EffectSettings, context: &RenderContext, frame: &mut Zone
         EffectKind::ColorBreathing => frame.fill(uniform::color_breathing(effect, context)),
         EffectKind::Flash => frame.fill(uniform::flash(effect, context)),
         EffectKind::Rainbow => spatial::rainbow(effect, context, frame),
+        EffectKind::RainbowStill => spatial::rainbow_still(effect, context, frame),
         EffectKind::Wave => spatial::wave(effect, context, frame),
         EffectKind::Twinkle => spatial::twinkle(effect, context, frame),
     }

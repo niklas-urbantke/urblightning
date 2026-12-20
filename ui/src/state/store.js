@@ -22,6 +22,9 @@ export const EFFECTS = [
   // Welle vor Regenbogen, so wie die Taste der Sharkoon-Maus weiterschaltet
   { kind: "wave", label: "Welle", colorSlots: 2 },
   { kind: "rainbow", label: "Regenbogen", colorSlots: 0 },
+  // Derselbe Farbkreis, aber stehend. Wird gerechnet, nicht von der Firmware,
+  // und deshalb nur ein einziges Mal geschrieben.
+  { kind: "rainbow_still", label: "Regenbogen stehend", colorSlots: 0 },
   { kind: "flash", label: "Blitz", colorSlots: 1 },
   { kind: "twinkle", label: "Funkeln", colorSlots: 1 },
 ];
@@ -41,13 +44,15 @@ const DEFAULT_EFFECT = {
 const state = {
   devices: [],
   failures: [],
+  /** Der Geraetekatalog mit dem Stand der Auswahl. */
+  catalog: { models: [], chosen: true },
   profile: null,
   profileNames: [],
   settings: null,
   /** Ob die Anwendung mit der Anmeldung startet. Steht nicht in den
    * Einstellungen, sondern ergibt sich aus dem Autostart-Eintrag. */
   autostart: false,
-  /** Was rechts angezeigt wird: der Editor oder die Einstellungen. */
+  /** Was rechts angezeigt wird: der Editor, die Einstellungen oder die Geraeteauswahl. */
   view: "editor",
   /** Aktuell bearbeitete Zone, oder null wenn die Sammelansicht aktiv ist. */
   selection: null,
@@ -139,8 +144,9 @@ async function guard(action) {
 
 /** Liest Geraete, Profil und Einstellungen frisch aus der Anwendung. */
 export async function refresh() {
-  const [overview, profile, profileNames, settings, autostart, update] = await Promise.all([
+  const [overview, catalog, profile, profileNames, settings, autostart, update] = await Promise.all([
     backend.listDevices(),
+    backend.listModels(),
     backend.getWorkingProfile(),
     backend.listProfiles(),
     backend.getSettings(),
@@ -150,6 +156,7 @@ export async function refresh() {
 
   state.devices = overview.devices;
   state.failures = overview.failures;
+  state.catalog = catalog;
   state.profile = profile;
   state.profileNames = profileNames;
   state.settings = settings;
@@ -333,6 +340,32 @@ export const actions = {
   openSettings() {
     state.view = "settings";
     emit();
+  },
+
+  /** Oeffnet die Auswahl der eigenen Geraete. */
+  openDevicePicker() {
+    state.view = "devices";
+    emit();
+  },
+
+  /**
+   * Uebernimmt die Auswahl und sucht die Geraete neu.
+   *
+   * Der Aufruf kommt erst zurueck, wenn die Suche durch ist. Danach stimmt
+   * die Liste, und der Editor kann wieder zeigen, was wirklich da ist.
+   */
+  async setSelectedModels(keys) {
+    await guard(async () => {
+      await backend.setSelectedModels(keys);
+      // Eine Auswahl auf ein abgewaehltes Geraet ergaebe keinen Sinn mehr
+      state.selection = null;
+      await refresh();
+      state.view = "editor";
+      setNotice(
+        keys.length === 1 ? "Ein Gerät ausgewählt" : `${keys.length} Geräte ausgewählt`,
+        "success",
+      );
+    });
   },
 
   closeSettings() {

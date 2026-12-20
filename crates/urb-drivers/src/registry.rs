@@ -4,11 +4,12 @@
 //! andere, von der Erkennung bis zur Oberflaeche, arbeitet danach ohne
 //! Aenderung mit ihm weiter.
 
-use urb_core::{DeviceId, DeviceInfo, EffectSettings, Error, Result};
+use urb_core::{DeviceId, DeviceInfo, DeviceModel, EffectSettings, Error, ModelSelection, Result};
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
 use crate::msi::MysticLightFactory;
 use crate::qmk::ViaKeyboardFactory;
+use crate::razer::RazerMouseFactory;
 use crate::sharkoon::SharkoonMouseFactory;
 use crate::trust::{TrustKeyboardFactory, TrustMouseFactory};
 
@@ -22,8 +23,17 @@ pub fn factories() -> Vec<Box<dyn DriverFactory>> {
         Box::new(TrustKeyboardFactory),
         Box::new(TrustMouseFactory),
         Box::new(SharkoonMouseFactory),
+        Box::new(RazerMouseFactory),
         Box::new(ViaKeyboardFactory),
     ]
+}
+
+/// Der vollstaendige Katalog: alle Modelle, die urblightning kennt.
+///
+/// Daraus baut die Oberflaeche die Auswahl. Ob ein Modell gerade steckt,
+/// spielt hier keine Rolle.
+pub fn catalog() -> Vec<DeviceModel> {
+    factories().iter().flat_map(|factory| factory.models()).collect()
 }
 
 /// Die geoeffneten Geraete des laufenden Systems.
@@ -32,9 +42,19 @@ pub struct DeviceRegistry {
 }
 
 impl DeviceRegistry {
-    /// Sucht mit allen Treibern nach Geraeten und oeffnet, was sich oeffnen laesst.
+    /// Sucht nach allem, was die Treiber kennen.
     pub fn probe() -> Result<Self> {
-        let context = ProbeContext::new()?;
+        Self::probe_selected(ModelSelection::Everything)
+    }
+
+    /// Sucht nur nach den Modellen, die der Nutzer angekreuzt hat.
+    ///
+    /// Geraete, die nicht in der Auswahl stehen, werden nicht einmal
+    /// geoeffnet. Das ist nicht nur Anzeigesache: ein geoeffnetes Geraet
+    /// bekommt beim Beenden einen Abschlusszustand geschrieben, und das soll
+    /// nur Geraeten widerfahren, die der Nutzer urblightning anvertraut hat.
+    pub fn probe_selected(selection: ModelSelection) -> Result<Self> {
+        let context = ProbeContext::with_selection(selection)?;
         let mut devices = Vec::new();
 
         for factory in factories() {

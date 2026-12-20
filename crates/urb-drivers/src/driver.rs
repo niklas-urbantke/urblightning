@@ -10,7 +10,7 @@
 //! Welcher Weg genommen wird, entscheidet nicht der Treiber allein, sondern die
 //! Effektmaschine anhand von `DeviceInfo::capabilities`.
 
-use urb_core::{DeviceFrame, DeviceInfo, EffectSettings, Result};
+use urb_core::{DeviceFrame, DeviceInfo, DeviceModel, EffectSettings, ModelSelection, Result};
 
 /// Ein angeschlossenes, geoeffnetes Beleuchtungsgeraet.
 ///
@@ -111,11 +111,19 @@ pub trait DriverFactory: Send + Sync {
     /// Kurzname, taucht in `DeviceInfo::driver` und in Protokollmeldungen auf.
     fn name(&self) -> &'static str;
 
+    /// Die Modelle, die dieser Treiber bedient.
+    ///
+    /// Sie stehen im Katalog, aus dem der Nutzer auswaehlt, was er besitzt.
+    /// Der Eintrag beschreibt das Modell und darf deshalb nichts voraussetzen,
+    /// was erst am angesteckten Geraet feststeht.
+    fn models(&self) -> Vec<DeviceModel>;
+
     /// Sucht passende Geraete und oeffnet sie.
     ///
-    /// Ein Treiber, der nichts findet, gibt eine leere Liste zurueck. Fehler
-    /// beim Oeffnen eines einzelnen Geraets werden protokolliert und
-    /// uebersprungen, damit ein defektes Geraet nicht die uebrigen blockiert.
+    /// Gesucht wird nur nach Modellen, die `context.selection` zulaesst. Ein
+    /// Treiber, der nichts findet, gibt eine leere Liste zurueck. Fehler beim
+    /// Oeffnen eines einzelnen Geraets werden protokolliert und uebersprungen,
+    /// damit ein defektes Geraet nicht die uebrigen blockiert.
     fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>>;
 }
 
@@ -124,12 +132,27 @@ pub struct ProbeContext {
     /// Gemeinsamer hidapi-Zustand. Wird einmal angelegt und geteilt, weil das
     /// wiederholte Aufzaehlen aller USB-Geraete sonst spuerbar Zeit kostet.
     pub hid: hidapi::HidApi,
+    /// Welche Modelle der Nutzer angekreuzt hat.
+    ///
+    /// Jede Fabrik fragt sie, bevor sie ein Modell ueberhaupt sucht. Damit
+    /// bleibt ein nicht gewaehltes Geraet unberuehrt, auch wenn es steckt.
+    pub selection: ModelSelection,
 }
 
 impl ProbeContext {
+    /// Sucht ohne Einschraenkung, also nach allem, was die Treiber kennen.
     pub fn new() -> Result<Self> {
+        Self::with_selection(ModelSelection::Everything)
+    }
+
+    pub fn with_selection(selection: ModelSelection) -> Result<Self> {
         let hid = hidapi::HidApi::new()
             .map_err(|err| urb_core::Error::transport(format!("hidapi nicht verfügbar: {err}")))?;
-        Ok(Self { hid })
+        Ok(Self { hid, selection })
+    }
+
+    /// Ob dieses Modell gesucht werden soll.
+    pub fn wants(&self, key: &urb_core::ModelKey) -> bool {
+        self.selection.allows(key)
     }
 }

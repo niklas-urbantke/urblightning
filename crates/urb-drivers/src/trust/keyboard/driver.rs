@@ -22,8 +22,8 @@
 use std::time::Duration;
 
 use urb_core::{
-    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, EffectKind, EffectSettings, Error,
-    Result, Zone,
+    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, DeviceModel, EffectKind,
+    EffectSettings, Error, ModelKey, Result, Zone,
 };
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
@@ -77,10 +77,27 @@ impl DriverFactory for TrustKeyboardFactory {
         DRIVER_NAME
     }
 
+    fn models(&self) -> Vec<DeviceModel> {
+        SUPPORTED_PRODUCTS
+            .iter()
+            .map(|(product_id, model)| {
+                DeviceModel::usb(DRIVER_NAME, VENDOR_TRUST, *product_id, *model, "Trust", DeviceKind::Keyboard)
+                    .with_note(
+                        "Die Tastatur beantwortet keinen Lesebefehl. urblightning führt ihren \
+                         Zustand deshalb selbst und setzt beim Schreiben die Sperre der \
+                         Windows-Taste zurück.",
+                    )
+            })
+            .collect()
+    }
+
     fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>> {
         let mut devices: Vec<Box<dyn RgbDevice>> = Vec::new();
 
         for (product_id, model) in SUPPORTED_PRODUCTS {
+            if !context.wants(&ModelKey::usb(DRIVER_NAME, VENDOR_TRUST, *product_id)) {
+                continue;
+            }
             let filter =
                 InterfaceFilter::new(VENDOR_TRUST, *product_id).with_interface(CONTROL_INTERFACE);
 

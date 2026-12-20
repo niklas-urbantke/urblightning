@@ -77,7 +77,7 @@ pub fn native_mode(kind: EffectKind) -> Option<MsiMode> {
         EffectKind::ColorCycle => Some(MsiMode::ColorShift),
         EffectKind::Wave => Some(MsiMode::ColorWave),
         EffectKind::Rainbow => Some(MsiMode::RainbowWave),
-        EffectKind::ColorBreathing | EffectKind::Twinkle => None,
+        EffectKind::ColorBreathing | EffectKind::Twinkle | EffectKind::RainbowStill => None,
     }
 }
 

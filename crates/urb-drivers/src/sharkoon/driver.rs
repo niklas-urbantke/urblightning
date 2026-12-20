@@ -21,8 +21,8 @@
 use std::time::{Duration, Instant};
 
 use urb_core::{
-    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, EffectKind, EffectSettings, Error,
-    Result, Zone,
+    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, DeviceModel, EffectKind,
+    EffectSettings, Error, ModelKey, Result, Zone,
 };
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
@@ -95,8 +95,30 @@ impl DriverFactory for SharkoonMouseFactory {
         DRIVER_NAME
     }
 
+    fn models(&self) -> Vec<DeviceModel> {
+        vec![DeviceModel::usb(
+            DRIVER_NAME,
+            VENDOR_ID,
+            PRODUCT_SGM50W_RECEIVER,
+            "Sharkoon SKILLER SGM50W",
+            "Sharkoon",
+            DeviceKind::Mouse,
+        )
+        .with_usb(VENDOR_ID, PRODUCT_SGM50W_WIRED)
+        .with_note(
+            "Im Funkbetrieb schläft die Maus nach wenigen Sekunden ein. urblightning verfolgt \
+             die Runde ihrer Beleuchtungstaste, solange es läuft.",
+        )]
+    }
+
     fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>> {
         let mut devices: Vec<Box<dyn RgbDevice>> = Vec::new();
+
+        // Beide Kennungen gehoeren zu einem Geraet, der Katalog fuehrt es
+        // deshalb unter der des Empfaengers
+        if !context.wants(&ModelKey::usb(DRIVER_NAME, VENDOR_ID, PRODUCT_SGM50W_RECEIVER)) {
+            return Vec::new();
+        }
 
         for product_id in [PRODUCT_SGM50W_RECEIVER, PRODUCT_SGM50W_WIRED] {
             let filter =

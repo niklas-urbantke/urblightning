@@ -12,11 +12,13 @@ pub fn boot() -> Result<AppState> {
     let store = ConfigStore::discover()?;
     let settings = store.load_settings()?;
 
-    let registry = DeviceRegistry::probe()?;
+    // Gesucht wird nur, was der Nutzer angekreuzt hat. Beim allerersten Start
+    // steht noch nichts in den Einstellungen, dann gilt wie frueher alles.
+    let registry = DeviceRegistry::probe_selected(settings.model_selection())?;
     if registry.is_empty() {
         // Kein Grund abzubrechen: die Oberflaeche erklaert den Fall besser als
         // ein Programm, das wortlos nicht startet
-        tracing::warn!("Kein Gerät gefunden. Fehlen die udev-Regeln?");
+        tracing::warn!("Kein Gerät gefunden. Fehlen die udev-Regeln oder die Auswahl?");
     }
 
     let reported = registry.current_effects();

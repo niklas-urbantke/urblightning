@@ -95,7 +95,7 @@ pub fn firmware_mode(kind: EffectKind) -> Option<Mode> {
         EffectKind::Rainbow => Some(Mode::Flow),
         // Naechstliegender Eintrag: ein wanderndes Lauflicht
         EffectKind::Wave => Some(Mode::Scrolling),
-        EffectKind::Flash | EffectKind::Twinkle => None,
+        EffectKind::Flash | EffectKind::Twinkle | EffectKind::RainbowStill => None,
     }
 }
 

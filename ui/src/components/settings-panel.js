@@ -16,6 +16,7 @@ export function createSettingsPanel(state) {
 
   return [
     createHeading(),
+    createDeviceSection(state),
     section("Start", [
       settingsRow(
         createSwitch("Mit der Anmeldung starten", state.autostart, (enabled) =>
@@ -46,6 +47,54 @@ export function createSettingsPanel(state) {
     ]),
     createUpdateSection(state, settings),
   ];
+}
+
+/**
+ * Welche Geraete urblightning ansteuern darf.
+ *
+ * Die Auswahl selbst steht in einer eigenen Ansicht, hier steht nur der
+ * Einstieg und wie viel gerade ausgewaehlt ist.
+ */
+function createDeviceSection(state) {
+  const models = state.catalog?.models ?? [];
+  const selected = models.filter((entry) => entry.selected);
+  const found = selected.filter((entry) => entry.present).length;
+
+  const summary = state.catalog?.chosen
+    ? `${describeCount(selected.length)} ausgewählt, ${found} davon gerade angeschlossen.`
+    : "Noch nichts ausgewählt. Derzeit wird alles angesteuert, was gefunden wird.";
+
+  return section("Geräte", [
+    element("div", {
+      className: "settings__row",
+      children: [
+        element("p", { text: summary }),
+        element("p", {
+          className: "help",
+          text:
+            "urblightning steuert nur an, was in der Auswahl steht. So bleibt ein Gerät " +
+            "unberührt, das jemand anders verwaltet.",
+        }),
+      ],
+    }),
+    element("div", {
+      className: "editor__actions settings__actions",
+      children: [
+        element("button", {
+          className: state.catalog?.chosen ? "btn btn--glass" : "btn btn--primary",
+          attrs: { type: "button" },
+          on: { click: () => actions.openDevicePicker() },
+          children: [icon("sliders", { size: "sm" }), element("span", { text: "Meine Geräte" })],
+        }),
+      ],
+    }),
+  ]);
+}
+
+function describeCount(count) {
+  if (count === 0) return "Kein Gerät";
+  if (count === 1) return "Ein Gerät";
+  return `${count} Geräte`;
 }
 
 /**
@@ -197,7 +246,7 @@ function createHeading() {
       element("div", {
         children: [
           element("h2", { className: "editor__title", text: "Einstellungen" }),
-          element("p", { className: "editor__subtitle", text: "Start und Fenster" }),
+          element("p", { className: "editor__subtitle", text: "Geräte, Start und Fenster" }),
         ],
       }),
       element("button", {

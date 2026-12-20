@@ -6,7 +6,7 @@
  * der Erkennung und schickt die Suche in die falsche Richtung.
  */
 
-import { selectZone } from "../state/store.js";
+import { actions, selectZone } from "../state/store.js";
 import { element, replaceChildren, toggleClass } from "../util/dom.js";
 import { icon } from "../util/icon.js";
 
@@ -31,15 +31,19 @@ export function createDeviceList() {
       return;
     }
 
+    const invitation = state.catalog.chosen ? null : createInvitation();
+
     if (state.devices.length === 0) {
-      replaceChildren(root, createEmptyState());
+      replaceChildren(root, invitation ?? createEmptyState(state));
       return;
     }
 
     replaceChildren(
       root,
       element("h2", { className: "section-label", text: "Geräte" }),
+      invitation,
       ...state.devices.map((device) => createDeviceCard(device, state)),
+      createPickerLink(),
     );
   }
 
@@ -57,16 +61,63 @@ function createSkeleton() {
   });
 }
 
-function createEmptyState() {
+function createEmptyState(state) {
+  const selected = state.catalog.models.filter((entry) => entry.selected).length;
+  const reason =
+    selected === 0
+      ? "Es ist kein Gerät ausgewählt."
+      : "Das Ausgewählte steckt nicht, oder es fehlen die Berechtigungen: sudo packaging/udev/install.sh";
+
   return element("div", {
     className: "empty",
     children: [
       element("span", { className: "empty__icon", children: [icon("search", { size: "lg" })] }),
       element("p", { className: "empty__title", text: "Kein Gerät gefunden" }),
-      element("p", {
-        text: "Fehlen die Berechtigungen, hilft einmalig: sudo packaging/udev/install.sh",
+      element("p", { text: reason }),
+      createPickerLink(),
+    ],
+  });
+}
+
+/**
+ * Die Bitte, einmal auszuwaehlen.
+ *
+ * Steht nur, solange niemand ausgewaehlt hat. Bis dahin wird wie frueher
+ * alles angesteuert, was gefunden wird, deshalb ist es ein Hinweis und keine
+ * Sperre.
+ */
+function createInvitation() {
+  return element("section", {
+    className: "card card--glass device",
+    children: [
+      element("div", {
+        className: "card__body stack",
+        children: [
+          element("p", { className: "empty__title", text: "Welche Geräte hast du?" }),
+          element("p", {
+            className: "help",
+            text:
+              "Derzeit wird alles angesteuert, was gefunden wird. Mit einer Auswahl bleibt " +
+              "alles Übrige unberührt.",
+          }),
+          element("button", {
+            className: "btn btn--primary",
+            attrs: { type: "button" },
+            on: { click: () => actions.openDevicePicker() },
+            children: [icon("sliders", { size: "sm" }), element("span", { text: "Auswählen" })],
+          }),
+        ],
       }),
     ],
+  });
+}
+
+function createPickerLink() {
+  return element("button", {
+    className: "btn btn--ghost",
+    attrs: { type: "button" },
+    on: { click: () => actions.openDevicePicker() },
+    children: [icon("sliders", { size: "sm" }), element("span", { text: "Meine Geräte" })],
   });
 }
 

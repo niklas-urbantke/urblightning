@@ -88,3 +88,64 @@
     white-space: nowrap;
   }
 }
+
+/* Die Auswahl der eigenen Geraete. */
+@layer app {
+  .picker__group + .picker__group {
+    margin-top: var(--space-4);
+  }
+
+  .picker__vendor {
+    margin-bottom: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--font-medium);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+  }
+
+  .picker__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  .picker__item {
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-thin) solid transparent;
+    border-radius: var(--radius-md);
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+
+  .picker__item:hover {
+    background-color: var(--color-surface-2);
+  }
+
+  .picker__choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  /* Der Name nimmt den Platz, der Zustand rechts bleibt stehen */
+  .picker__naming {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /*
+   * Die Begruendung steht unter dem Eintrag, eingerueckt bis unter den Namen.
+   * Der Vorlauf ist das Kaestchen, die Kachel und die Abstaende dazwischen;
+   * die Kachelgroesse steht in `.icon-tile--sm` des Baukastens.
+   */
+  .picker__note {
+    margin-top: var(--space-1);
+    padding-left: calc(2rem + var(--space-3) * 3);
+  }
+}

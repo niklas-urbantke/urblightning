@@ -9,6 +9,7 @@
 //! - `urb-config` legt `Profile` auf der Platte ab
 //! - `src-tauri` verbindet alles und reicht es an die Oberflaeche weiter
 
+pub mod catalog;
 pub mod color;
 pub mod device;
 pub mod effect;
@@ -17,6 +18,7 @@ pub mod frame;
 pub mod profile;
 pub mod setting;
 
+pub use catalog::{DeviceModel, ModelKey, ModelSelection, UsbId};
 pub use color::{Hsv, Rgb};
 pub use device::{Capabilities, DeviceEffect, DeviceId, DeviceInfo, DeviceKind, Zone, ZoneKind};
 pub use effect::{Direction, EffectKind, EffectSettings};

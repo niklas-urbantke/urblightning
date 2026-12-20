@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protokoll Razer Mamba Elite</title>
+    <link rel="stylesheet" href="../stil/doku.css" />
+  </head>
+  <body>
+    <h1>Razer Mamba Elite</h1>
+    <p class="untertitel">Verkabelte Maus mit zwanzig Leuchtstellen, USB 1532:006C</p>
+    <p class="stand">
+      Stand 29.11.2026. Umgesetzt in
+      <code>crates/urb-drivers/src/razer/</code> und an der Hardware geprueft.
+    </p>
+
+    <h2>Woher die Angaben stammen</h2>
+    <p>
+      Anders als bei den uebrigen Geraeten dieses Projekts musste hier nichts
+      aus einer Herstellersoftware gewonnen werden. Razers Protokoll ist seit
+      Jahren offen dokumentiert, und zwar in zwei voneinander unabhaengigen
+      Projekten:
+    </p>
+    <ul>
+      <li>
+        <strong>OpenRazer</strong>, ein Kerneltreiber unter GPL. Der Rahmen der
+        Berichte steht in <code>driver/razercommon.h</code>, die Kommandos in
+        <code>driver/razerchromacommon.c</code>, die Zuordnung je Modell in
+        <code>driver/razermouse_driver.c</code>. Zu vielen Kommandos stehen
+        dort Mitschnitte echter Pakete im Kommentar.
+      </li>
+      <li>
+        <strong>OpenRGB</strong>, mit einer eigenen Geraetetabelle in
+        <code>Controllers/RazerController/RazerDevices.cpp</code>. Sie nennt je
+        Modell die Transaktionskennung, die Groesse der Matrix und die Zonen in
+        der Reihenfolge, in der sie im Bild liegen.
+      </li>
+    </ul>
+    <p>
+      Beide stimmen fuer dieses Modell in jedem Punkt ueberein: Kennung
+      <code>0x1F</code>, eine Zeile mit zwanzig Spalten, vier Zonen. Geraten
+      wurde nichts, und die Regel des Projekts, nur mit gesicherter Quelle zu
+      schreiben, ist damit erfuellt.
+    </p>
+
+    <h2>Am Geraet gemessen</h2>
+    <ul>
+      <li>
+        Der Steuerkanal ist Interface 0 mit Usage Page <code>0x0001</code> und
+        Usage <code>0x0002</code>. Auf Interface 1 und 2 liegen Tastatur,
+        Medientasten und Systemtasten, sie nehmen keine Berichte an.
+      </li>
+      <li>
+        Die Maus meldet Firmware 1.0 und beantwortet die Abfrage der Helligkeit
+        je Zone. Damit sind Transaktionskennung und Pruefsumme bestaetigt.
+      </li>
+      <li>
+        Statisch, die Welle, das Umstellen auf das gerechnete Bild und rund
+        dreihundert Bilder am Stueck liefen ohne eine einzige Ablehnung durch.
+      </li>
+    </ul>
+
+    <h2>Schnittstelle</h2>
+    <table>
+      <tr><th>Merkmal</th><th>Wert</th></tr>
+      <tr><td>USB-Kennung</td><td><code>1532:006C</code></td></tr>
+      <tr><td>Interface</td><td class="zahl">0</td></tr>
+      <tr><td>Usage Page / Usage</td><td><code>0x0001</code> / <code>0x0002</code></td></tr>
+      <tr><td>Anfrage und Antwort</td><td>Feature-Report <code>0x00</code>, 90 Byte ohne Kennung</td></tr>
+      <tr><td>Transaktionskennung</td><td><code>0x1F</code></td></tr>
+    </table>
+    <p>
+      Razer legt den Steuerkanal auf die Sammlung der Maus selbst, nicht auf
+      eine herstellereigene. Gesucht wird deshalb ueber die Interfacenummer
+      <em>und</em> die Usage, sonst landet man auf einem der beiden anderen
+      Interfaces, die keine Berichte annehmen.
+    </p>
+    <p>
+      Geschrieben wird mit <code>SET_REPORT</code>, die Quittung holt ein
+      <code>GET_REPORT</code> auf derselben Kennung ab. Dazwischen braucht die
+      Firmware einen Moment: fragt man sofort nach, steht in der Antwort noch
+      <em>beschaeftigt</em>. urblightning fragt alle zwei Millisekunden nach,
+      hoechstens fuenfzigmal.
+    </p>
+
+    <h3>Rahmen</h3>
+    <table>
+      <tr><th class="zahl">Byte</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0</td><td>Status. In der Anfrage <code>0x00</code>, in der Antwort <code>0x02</code> bei Erfolg</td></tr>
+      <tr><td class="zahl">1</td><td>Transaktionskennung, hier <code>0x1F</code></td></tr>
+      <tr><td class="zahl">2&ndash;3</td><td>verbleibende Pakete, immer null</td></tr>
+      <tr><td class="zahl">4</td><td>Protokollart, immer null</td></tr>
+      <tr><td class="zahl">5</td><td>Laenge der Nutzdaten, hoechstens 80</td></tr>
+      <tr><td class="zahl">6</td><td>Kommandoklasse</td></tr>
+      <tr><td class="zahl">7</td><td>Kommando. Gesetztes oberstes Bit heisst lesen</td></tr>
+      <tr><td class="zahl">8&ndash;87</td><td>Argumente</td></tr>
+      <tr><td class="zahl">88</td><td>Pruefsumme: XOR ueber Byte 2 bis 87</td></tr>
+      <tr><td class="zahl">89</td><td>reserviert, immer null</td></tr>
+    </table>
+    <p>
+      Der Puffer, den hidapi bekommt, ist ein Byte laenger: davor steht die
+      Report-Kennung <code>0x00</code>. Alle Zahlen oben beziehen sich auf den
+      Bericht ohne diese Kennung, so wie ihn OpenRazer notiert.
+    </p>
+
+    <h3>Status in der Antwort</h3>
+    <table>
+      <tr><th>Wert</th><th>Bedeutung</th></tr>
+      <tr><td><code>0x00</code></td><td>noch nicht bearbeitet</td></tr>
+      <tr><td><code>0x01</code></td><td>beschaeftigt, erneut fragen</td></tr>
+      <tr><td><code>0x02</code></td><td>angenommen</td></tr>
+      <tr><td><code>0x03</code></td><td>abgelehnt</td></tr>
+      <tr><td><code>0x04</code></td><td>keine Antwort</td></tr>
+      <tr><td><code>0x05</code></td><td>Kommando unbekannt</td></tr>
+    </table>
+
+    <h2>Kommandos</h2>
+    <p>
+      urblightning baut nur die Berichte, die hier stehen. Alles andere laesst
+      sich mit dem Protokollmodul gar nicht erst zusammensetzen, dieselbe
+      Absicherung wie beim Sharkoon-Treiber.
+    </p>
+    <table>
+      <tr><th>Klasse</th><th>Kommando</th><th>Zweck</th></tr>
+      <tr><td><code>0x00</code></td><td><code>0x81</code></td><td>Firmware-Version lesen</td></tr>
+      <tr><td><code>0x0F</code></td><td><code>0x02</code></td><td>Effekt setzen</td></tr>
+      <tr><td><code>0x0F</code></td><td><code>0x03</code></td><td>Zeile fertiger Farbwerte schreiben</td></tr>
+      <tr><td><code>0x0F</code></td><td><code>0x04</code></td><td>Helligkeit setzen</td></tr>
+      <tr><td><code>0x0F</code></td><td><code>0x84</code></td><td>Helligkeit lesen</td></tr>
+    </table>
+
+    <h3>Effekt setzen</h3>
+    <p>Argumente, beginnend bei Byte 8 des Berichts:</p>
+    <table>
+      <tr><th class="zahl">Argument</th><th>Inhalt</th></tr>
+      <tr><td class="zahl">0</td><td>Ablage: <code>0x00</code> fluechtig, <code>0x01</code> dauerhaft</td></tr>
+      <tr><td class="zahl">1</td><td>Zone (siehe unten). <code>0x00</code> trifft das ganze Geraet</td></tr>
+      <tr><td class="zahl">2</td><td>Effektnummer</td></tr>
+      <tr><td class="zahl">3</td><td>Laufrichtung oder Unterart</td></tr>
+      <tr><td class="zahl">4</td><td>Tempo. Kleinere Werte laufen schneller</td></tr>
+      <tr><td class="zahl">5</td><td>Anzahl Farben, danach je drei Byte</td></tr>
+    </table>
+    <p>
+      Die Laenge der Nutzdaten ist <code>0x06</code> plus drei Byte je Farbe.
+    </p>
+
+    <table>
+      <tr><th>Nummer</th><th>Effekt der Firmware</th><th>In urblightning</th></tr>
+      <tr><td><code>0x00</code></td><td>Aus</td><td>Aus</td></tr>
+      <tr><td><code>0x01</code></td><td>Statisch, eine Farbe</td><td>Statisch</td></tr>
+      <tr><td><code>0x02</code></td><td>Atmen. Ohne Farbe waehlt die Firmware selbst</td><td>Atmen, Farbatmen</td></tr>
+      <tr><td><code>0x03</code></td><td>Spectrum Cycling, alle Punkte gemeinsam</td><td>Farbwechsel</td></tr>
+      <tr><td><code>0x04</code></td><td>Wave, Farbkreis ueber die Punkte verteilt</td><td>Regenbogen</td></tr>
+      <tr><td><code>0x07</code></td><td>Starlight</td><td>nicht verwendet</td></tr>
+      <tr><td><code>0x08</code></td><td>auf das selbst gerechnete Bild umstellen</td><td>Direktmodus</td></tr>
+    </table>
+    <p>
+      Razers <em>Wave</em> ist das, was urblightning <strong>Regenbogen</strong>
+      nennt: ein Farbkreis, der raeumlich ueber die Leuchtstellen verteilt ist
+      und wandert. Die <em>Welle</em> von urblightning verlaeuft dagegen
+      zwischen zwei gewaehlten Farben; die kennt die Firmware nicht, sie wird
+      im Direktmodus gerechnet. Die Laufrichtung ist <code>0x01</code> oder
+      <code>0x02</code>.
+    </p>
+    <p>
+      Einen <strong>stehenden Regenbogen</strong> kennt die Firmware ebenfalls
+      nicht: ihre Welle laeuft immer. urblightning rechnet ihn deshalb und
+      schreibt genau ein Bild. Da ein Bild im Geraet stehen bleibt, bis etwas
+      anderes kommt, braucht es danach keine laufende Anwendung mehr. Jede
+      Zone zeigt dabei einen vollen Farbkreis, beide Flanken also je einen.
+    </p>
+
+    <h3>Zonen</h3>
+    <p>
+      Die Maus fuehrt vier Zonen mit eigenen Kennungen. Jede nimmt einen
+      eigenen Effekt an, deshalb laesst sich etwa das Logo rot schalten,
+      waehrend an den Flanken der Regenbogen laeuft.
+    </p>
+    <table>
+      <tr><th>Zone</th><th>Kennung</th><th>Punkte</th><th>Spalten im Bild</th></tr>
+      <tr><td>Mausrad</td><td><code>0x01</code></td><td class="zahl">1</td><td class="zahl">0</td></tr>
+      <tr><td>Logo</td><td><code>0x04</code></td><td class="zahl">1</td><td class="zahl">1</td></tr>
+      <tr><td>Linke Flanke</td><td><code>0x11</code></td><td class="zahl">9</td><td class="zahl">2&ndash;10</td></tr>
+      <tr><td>Rechte Flanke</td><td><code>0x10</code></td><td class="zahl">9</td><td class="zahl">11&ndash;19</td></tr>
+    </table>
+
+    <h3>Bild schreiben</h3>
+    <p>
+      Im Direktmodus nimmt die Maus eine Zeile aus zwanzig Farbwerten an. Die
+      Argumente beginnen mit zwei Nullbytes, dann Zeile, erste und letzte
+      Spalte (beide eingeschlossen), danach die Farben zu je drei Byte.
+    </p>
+    <p>
+      Die Laenge der Nutzdaten ist bei diesem Modell die Laenge der Farbwerte
+      <strong>plus fuenf</strong>. Das ist eine Besonderheit: die meisten
+      Razer-Geraete verlangen stattdessen die feste Laenge <code>0x47</code>.
+      OpenRazer haelt das ausdruecklich fuer die Mamba Elite fest.
+    </p>
+    <p>
+    <p>
+      Zwanzig Farben passen mit 60 Byte in einen einzigen Bericht, ein Bild ist
+      also ein Schreibvorgang. Auf die Quittung wartet urblightning dabei
+      nicht: ein verlorenes Bild wird vom naechsten ohnehin ueberschrieben, und
+      jedes Bild zu quittieren wuerde die Bildrate ohne Not begrenzen.
+      Unveraenderte Bilder werden uebersprungen.
+    </p>
+
+    <h2>Was die Maus verraet</h2>
+    <p>
+      Lesen laesst sich die Firmware-Version und die Helligkeit je Zone. Den
+      eingestellten <strong>Effekt gibt die Maus nicht heraus</strong>, dafuer
+      gibt es kein Lesekommando. urblightning fuehrt ihn deshalb als
+      Schattenkopie. Das faellt nicht ins Gewicht: umstellen kann die Maus
+      ausser urblightning nur Synapse, und das laeuft unter Linux nicht.
+    </p>
+    <p>
+      Die Firmware-Version wird beim Oeffnen gelesen. Antwortet die Maus
+      darauf, stimmen Interface, Transaktionskennung und Pruefsummen &ndash;
+      das ist die Probe, bevor irgendetwas geschrieben wird.
+    </p>
+
+    <h2>Fluechtig oder dauerhaft</h2>
+    <p>
+      Das erste Argument jedes Effektberichts entscheidet, wohin die
+      Einstellung geht. urblightning schreibt im Alltag ausschliesslich
+      fluechtig. Das ist der entscheidende Unterschied zu den beiden aelteren
+      Maeusen im Projekt, bei denen jede Aenderung im Dauerspeicher landet und
+      deshalb gesammelt werden muss: hier darf jeder Reglerzug sofort
+      geschrieben werden, und gerechnete Effekte sind unbedenklich.
+    </p>
+    <p>
+      Dauerhaft abgelegt wird nur auf ausdrueckliche Anweisung, ueber
+      &bdquo;In das Geraet schreiben&ldquo;. Beim Beenden bekommt die Maus
+      Razers eigene Welle, damit sie nicht auf dem letzten Standbild eines
+      bewegten Effekts stehen bleibt.
+    </p>
+
+    <h2>Gesperrt</h2>
+    <p>
+      Klasse <code>0x00</code>, Kommando <code>0x04</code> mit Argument
+      <code>0x02</code> schaltet in einen Werkspruefmodus, in dem Tasten andere
+      Zeichen senden. OpenRazer sperrt ihn ausdruecklich, urblightning kann ihn
+      gar nicht erst bauen.
+    </p>
+    <p>
+      Ebenso wenig fasst urblightning Tastenbelegung, DPI-Stufen oder Profile
+      an. Die Beleuchtung laesst sich vollstaendig einstellen, ohne diese
+      Bloecke zu beruehren, also bleiben sie, wie Synapse sie hinterlassen hat.
+    </p>
+
+    <h2>Berechtigungen</h2>
+    <p>
+      Ohne udev-Regel gehoeren die Geraeteknoten dem Systemverwalter. Die Regel
+      liegt in <code>packaging/udev/60-urblightning.rules</code>, installiert
+      wird sie einmalig mit <code>sudo packaging/udev/install.sh</code>.
+    </p>
+
+    <h2>Werkzeuge</h2>
+    <table>
+      <tr><th>Aufruf</th><th>Zweck</th><th>Schreibt</th></tr>
+      <tr><td><code>razer-inspect</code></td><td>Sammlungen auflisten, Firmware-Version und Helligkeit lesen</td><td>nein</td></tr>
+      <tr><td><code>razer-led</code></td><td>Effekte probehalber setzen, auch das gerechnete Bild</td><td>nur fluechtig</td></tr>
+    </table>
+    <p>
+      Aufruf mit <code>cargo run -p urb-drivers --example</code> und dem Namen.
+      Waehrenddessen sollte urblightning nicht laufen, sonst kommen sich die
+      Abfragen in die Quere.
+    </p>
+
+    <h2>Was noch fehlt</h2>
+    <ul>
+      <li>
+        Ueber die Maus hinaus, also ein Effekt, der von der Maus auf das
+        Mainboard weiterlaeuft, kann erst die raeumliche Anordnung aus Punkt 7
+        der Roadmap rechnen.
+      </li>
+      <li>
+        DPI-Stufen und Abfragerate werden bewusst nicht angeboten. Die
+        Kommandos dafuer sind in OpenRazer beschrieben.
+      </li>
+      <li>
+        Weitere Razer-Modelle brauchen nur einen Eintrag in
+        <code>razer/model.rs</code>, sofern beide Quellen sie gleichlautend
+        beschreiben.
+      </li>
+    </ul>
+
+    <p class="fusszeile">
+      urblightning, Protokolldokumentation. Treiber unter
+      <code>crates/urb-drivers/src/razer/</code>.
+    </p>
+  </body>
+</html>

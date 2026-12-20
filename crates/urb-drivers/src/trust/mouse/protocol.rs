@@ -124,6 +124,7 @@ pub fn firmware_effect(kind: EffectKind) -> Option<MouseEffect> {
         EffectKind::Flash => Some(MouseEffect::Pulse),
         EffectKind::ColorCycle => Some(MouseEffect::StreamBreathing),
         EffectKind::Rainbow
+        | EffectKind::RainbowStill
         | EffectKind::Wave
         | EffectKind::ColorBreathing
         | EffectKind::Twinkle => None,

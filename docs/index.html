@@ -38,6 +38,14 @@
         <td><a href="protokolle/sharkoon-sgk50-s3.html">Sharkoon SKILLER SGK50 S3</a></td>
         <td>VIA auf QMK, Werte der RGB-Matrix, 46 Effekte</td>
       </tr>
+      <tr>
+        <td><a href="protokolle/ene-dram.html">ENE-Speicherriegel</a></td>
+        <td>SMBus, Registerraum, Riegel als Zonen des Mainboards</td>
+      </tr>
+      <tr>
+        <td><a href="protokolle/razer-mamba-elite.html">Razer Mamba Elite</a></td>
+        <td>Erweiterte Matrix, vier Zonen, zwanzig Leuchtstellen</td>
+      </tr>
     </table>
 
     <h2>Unterstuetzte Geraete</h2>
@@ -56,7 +64,7 @@
       <tr>
         <td>Trust GXT 923 YBAR</td>
         <td><code>145F:030F</code></td>
-        <td>erkannt, Protokoll unbekannt</td>
+        <td>fuenf Firmware-Effekte, DPI-Stufen und Abfragerate mitverwaltet</td>
       </tr>
       <tr>
         <td>Sharkoon SKILLER SGM50W</td>
@@ -68,7 +76,36 @@
         <td><code>3555:3663</code></td>
         <td>46 Firmware-Effekte ueber VIA, liest ihren Zustand</td>
       </tr>
+      <tr>
+        <td>MSI MPG B650 EDGE WIFI</td>
+        <td><code>1462:7E10</code></td>
+        <td>JPIPE1, JRAINBOW1 und JRAINBOW2, Firmware-Effekte und Direktmodus</td>
+      </tr>
+      <tr>
+        <td>RGB-Speicherriegel mit ENE-Baustein</td>
+        <td>SMBus <code>0x71</code>, <code>0x73</code></td>
+        <td>als Zonen des Mainboards, Firmware-Effekte und Direktmodus</td>
+      </tr>
+      <tr>
+        <td>Razer Mamba Elite</td>
+        <td><code>1532:006C</code></td>
+        <td>sechs Firmware-Effekte und Direktmodus, vier Zonen mit zwanzig Punkten</td>
+      </tr>
     </table>
+
+    <h2>Welche Geraete angesteuert werden</h2>
+    <p>
+      urblightning steuert nur an, was in der Geraeteauswahl angekreuzt ist.
+      Die Erkennung schlaegt vor, entscheidet aber nicht: ein gefundenes, aber
+      nicht ausgewaehltes Geraet wird nicht einmal geoeffnet. Die Auswahl steht
+      in der Oberflaeche unter &bdquo;Meine Geraete&ldquo; und laesst sich
+      jederzeit aendern; danach werden die Geraete sofort neu gesucht.
+    </p>
+    <p>
+      Solange niemand ausgewaehlt hat, gilt wie frueher alles, was gefunden
+      wird. Die Auswahl liegt in den Einstellungen unter
+      <code>selected_models</code>.
+    </p>
 
     <h2>Erste Schritte</h2>
     <p>

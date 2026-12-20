@@ -31,6 +31,12 @@ pub enum EffectKind {
     ColorBreathing,
     /// Farbkreis raeumlich ueber die LEDs verteilt, wandert.
     Rainbow,
+    /// Farbkreis raeumlich ueber die LEDs verteilt, steht still.
+    ///
+    /// Derselbe Anblick wie `Rainbow` in einem einzigen Augenblick, nur ohne
+    /// Bewegung. Keine Firmware dieses Projekts kennt ihn, er wird immer
+    /// gerechnet &ndash; aber nur ein einziges Mal, weil sich nichts aendert.
+    RainbowStill,
     /// Farbverlauf zwischen den gewaehlten Farben, wandert.
     Wave,
     /// Harte Blitze in der gewaehlten Farbe.
@@ -41,7 +47,7 @@ pub enum EffectKind {
 
 impl EffectKind {
     /// Alle Effekte in der Reihenfolge, in der die Oberflaeche sie anbietet.
-    pub const ALL: [EffectKind; 9] = [
+    pub const ALL: [EffectKind; 10] = [
         EffectKind::Off,
         EffectKind::Static,
         EffectKind::Breathing,
@@ -51,6 +57,7 @@ impl EffectKind {
         // Sharkoon-Maus ihre Modi durchschaltet
         EffectKind::Wave,
         EffectKind::Rainbow,
+        EffectKind::RainbowStill,
         EffectKind::Flash,
         EffectKind::Twinkle,
     ];
@@ -64,7 +71,8 @@ impl EffectKind {
             EffectKind::Off
             | EffectKind::ColorCycle
             | EffectKind::ColorBreathing
-            | EffectKind::Rainbow => 0,
+            | EffectKind::Rainbow
+            | EffectKind::RainbowStill => 0,
             EffectKind::Static | EffectKind::Breathing | EffectKind::Flash | EffectKind::Twinkle => 1,
             EffectKind::Wave => 2,
         }
@@ -73,13 +81,16 @@ impl EffectKind {
     /// Ob der Effekt sich ueber die Zeit veraendert. Statische Effekte muessen
     /// im Softwaremodus nur einmal geschrieben werden.
     pub fn is_animated(self) -> bool {
-        !matches!(self, EffectKind::Off | EffectKind::Static)
+        !matches!(self, EffectKind::Off | EffectKind::Static | EffectKind::RainbowStill)
     }
 
     /// Ob der Effekt einzelne LEDs unterschiedlich faerbt. Auf einer
     /// `Single`-Zone sehen solche Effekte gleich aus wie ihre einfarbige Variante.
     pub fn is_spatial(self) -> bool {
-        matches!(self, EffectKind::Rainbow | EffectKind::Wave | EffectKind::Twinkle)
+        matches!(
+            self,
+            EffectKind::Rainbow | EffectKind::RainbowStill | EffectKind::Wave | EffectKind::Twinkle
+        )
     }
 
     pub fn label(self) -> &'static str {
@@ -90,6 +101,7 @@ impl EffectKind {
             EffectKind::ColorCycle => "Farbwechsel",
             EffectKind::ColorBreathing => "Farbatmen",
             EffectKind::Rainbow => "Regenbogen",
+            EffectKind::RainbowStill => "Regenbogen stehend",
             EffectKind::Wave => "Welle",
             EffectKind::Flash => "Blitz",
             EffectKind::Twinkle => "Funkeln",

@@ -1,10 +1,9 @@
 # Roadmap urblightning
 
-Wünsche für die Weiterentwicklung auf dem Rechner mit MSI MPG B650 EDGE WIFI,
-Sharkoon SKILLER SGM50W und SGK50 S3. Sortiert vom einfachsten zum
-aufwendigsten Vorhaben. Was erledigt ist, wandert nach `PROJECT_STATE.md`.
+Wünsche für die Weiterentwicklung. Sortiert vom einfachsten zum aufwendigsten
+Vorhaben. Was erledigt ist, wandert nach `PROJECT_STATE.md`.
 
-Stand: 16.10.2026
+Stand: 29.11.2026
 
 ## Erledigt
 
@@ -29,6 +28,17 @@ Stand: 16.10.2026
 - **Aktualisierung aus dem Repository**, am 16.10.2026. Branch wählbar, Suche
   selbsttätig, Installation auf Klick mit Bau und Neustart. Releases gibt es
   keine, gezogen wird direkt aus dem Repository.
+- **Geräteauswahl statt reiner Erkennung**, am 29.11.2026. Die Anwendung bringt
+  einen Katalog aller bekannten Modelle mit, der Nutzer kreuzt an, was er
+  besitzt. Angesteuert wird nur das; die Erkennung markiert nur noch, was
+  gerade gefunden wird. Damit ist urblightning nicht mehr an die Hardware
+  gebunden, auf der es entstanden ist.
+- **Razer Mamba Elite**, am 29.11.2026. Vier Zonen mit zwanzig Leuchtstellen,
+  sechs Firmware-Effekte und Direktmodus. Razers eigener Regenbogen über alle
+  Punkte läuft in der Firmware und damit auch ohne urblightning weiter.
+- **Regenbogen stehend**, am 29.11.2026. Derselbe Farbkreis ohne Bewegung,
+  gerechnet und als einziges Bild geschrieben. Je Zone ein voller Farbkreis,
+  auf der Maus also einer je Flanke.
 
 ## 4. Brücke zu OpenRGB: übrige Geräte
 
@@ -78,6 +88,11 @@ zu Lüfter 2.
 - Speichern in Profilen (Anordnung gehört zum Rechner, Effekte zum Profil).
 
 ## Kleinere offene Punkte
+
+- Über Zonen hinweg, also ein Farbverlauf, der von einer Flanke der Maus zur
+  anderen oder gar auf das Mainboard weiterläuft, kann erst Punkt 7 rechnen.
+- DPI-Stufen und Abfragerate der Mamba Elite. Die Kommandos sind in OpenRazer
+  beschrieben, angeboten werden sie bewusst nicht.
 
 - Akkustand der SGM50W in der Oberfläche. Das Kommando ist bekannt.
 - Gerechnete Effekte auf dem RAM bremsen das Board, der SMBus braucht rund

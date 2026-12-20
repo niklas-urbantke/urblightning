@@ -16,10 +16,12 @@ Geschrieben in Rust mit Tauri. Die Oberflaeche kommt ohne Rahmenwerk aus.
 | Trust GXT 923 YBAR | `145F:030F` | fuenf Firmware-Effekte, dazu DPI-Stufen und Abfragerate |
 | Sharkoon SKILLER SGM50W | `260D:1125` | sieben Firmware-Effekte, liest ihren Zustand, Beleuchtungstaste wird mitverfolgt |
 | Sharkoon SKILLER SGK50 S3 | `3555:3663` | 46 Firmware-Effekte ueber VIA, liest ihren Zustand |
+| Razer Mamba Elite | `1532:006C` | sechs Firmware-Effekte und Direktmodus, vier Zonen mit zwanzig Punkten |
 
-Weitere Geraete lassen sich ergaenzen. Ein neuer Treiber braucht ein Modul und
-einen Eintrag in der Treiberliste, sonst nichts. Der Ablauf steht in
-[docs/architektur.html](docs/architektur.html).
+Angesteuert wird davon nur, was in der Geraeteauswahl angekreuzt ist, siehe
+[Meine Geraete](#meine-geraete). Weitere Geraete lassen sich ergaenzen. Ein
+neuer Treiber braucht ein Modul und einen Eintrag in der Treiberliste, sonst
+nichts. Der Ablauf steht in [docs/architektur.html](docs/architektur.html).
 
 ## Bildschirmfotos
 
@@ -114,6 +116,22 @@ fehlt.
 
 ## Bedienung
 
+### Meine Geraete
+
+urblightning steuert nur an, was in der Geraeteauswahl steht. Die Erkennung
+schlaegt vor, entscheidet aber nicht: ein gefundenes, aber nicht ausgewaehltes
+Geraet wird nicht einmal geoeffnet und bekommt deshalb auch beim Beenden
+keinen Abschlusszustand geschrieben.
+
+Die Auswahl steht links unter der Geraeteliste und in den Einstellungen unter
+&bdquo;Meine Geraete&ldquo;. Dort stehen alle bekannten Modelle, markiert ist,
+was gerade gefunden wird. Ein Geraet, das noch nicht angesteckt ist, laesst
+sich vormerken. Nach dem Uebernehmen werden die Geraete sofort neu gesucht,
+ein Neustart ist nicht noetig.
+
+Solange niemand ausgewaehlt hat, gilt wie frueher alles, was gefunden wird.
+Die Oberflaeche bittet dann einmal um die Auswahl.
+
 ### Zonen und Effekte
 
 Links stehen die Geraete mit ihren Zonen, rechts der Editor. Eine Zone
@@ -132,15 +150,18 @@ Schalter zurueckgenommen wird.
 
 Ein Punkt an einem Effekt bedeutet, dass das Geraet ihn selbst rechnet. Solche
 Effekte laufen weiter, wenn urblightning beendet wird. Alle uebrigen werden von
-der Anwendung gerechnet und enden mit ihr.
+der Anwendung gerechnet und enden mit ihr. Eine Ausnahme sind unbewegte
+Effekte im Direktmodus, etwa der stehende Regenbogen: sie werden genau einmal
+geschrieben und bleiben danach stehen, auch ohne laufende Anwendung.
 
 Die Wahl faellt selbsttaetig: kann die Firmware alle Effekte eines Geraets, wird
 sie verwendet. Sonst uebernimmt die Anwendung das ganze Geraet, weil der
 Direktmodus bei dieser Hardware nicht einzelne Zonen betrifft, sondern immer
 den gesamten Baustein.
 
-Geraete ohne Direktmodus, also beide Maeuse, bieten nur die Effekte ihrer
-Firmware an. Alles andere wuerde stillschweigend durch einen Ersatz getauscht.
+Geraete ohne Direktmodus, also die beiden aelteren Maeuse, bieten nur die
+Effekte ihrer Firmware an. Alles andere wuerde stillschweigend durch einen
+Ersatz getauscht.
 
 ### Eigenheiten der Trust-Maus
 
@@ -173,6 +194,36 @@ Tastenbelegung und Abfragerate bleiben unberuehrt.
   ist nicht ansteuerbar.
 - Die Farben werden fuer die Leuchtdioden umgerechnet. Grau und Braun gibt es
   auf ihnen trotzdem nicht, sie erscheinen als schwaches Weiss und Orange.
+
+### Eigenheiten der Razer-Maus
+
+Die Mamba Elite hat zwanzig Leuchtstellen in vier Zonen: Mausrad, Logo und je
+neun Punkte an den Flanken. Jede Zone nimmt einen eigenen Effekt an.
+
+- Anders als bei den beiden aelteren Maeusen landet eine Aenderung **nicht**
+  im Dauerspeicher. Geschrieben wird fluechtig, gesammelt werden muss deshalb
+  nichts, und selbst gerechnete Effekte sind unbedenklich. &bdquo;In das
+  Geraet schreiben&ldquo; legt den Zustand auf Wunsch dauerhaft ab.
+- Der **Regenbogen** ist Razers eigene Welle: ein Farbkreis, der ueber alle
+  zwanzig Punkte laeuft. Sie laeuft in der Firmware und damit weiter, auch
+  wenn urblightning beendet wird.
+- **Regenbogen stehend** zeigt denselben Farbkreis, aber ohne Bewegung. Den
+  kennt die Firmware nicht, ihre Welle laeuft immer. urblightning rechnet ihn
+  deshalb und schreibt genau ein Bild. Danach steht die Maus still und die
+  Anwendung ruht; das Bild haelt sich auch ohne sie, solange die Maus Strom
+  hat. Jede Zone zeigt dabei einen vollen Farbkreis, beide Flanken also je
+  einen, so wie auf Razers eigenen Aufnahmen der Maus. Mit der Laufrichtung
+  lassen sich die Flanken gegeneinander spiegeln.
+- Beim Beenden stellt urblightning Razers Welle ein, damit die Maus nicht auf
+  dem Standbild eines bewegten Effekts stehen bleibt. Ein stehendes Bild
+  bleibt dagegen unberuehrt, es war ja so gewollt.
+- Die **Welle** von urblightning verlaeuft zwischen zwei gewaehlten Farben.
+  Die kennt die Firmware nicht, sie wird gerechnet und endet mit der
+  Anwendung.
+- Ihren eingestellten Effekt gibt die Maus nicht heraus, nur die Helligkeit.
+  urblightning fuehrt ihn deshalb selbst.
+- DPI-Stufen und Tastenbelegung bleiben unberuehrt, so wie Synapse sie
+  hinterlassen hat.
 
 ### Eigenheiten der Sharkoon-Tastatur
 
@@ -239,6 +290,7 @@ Das Zahnrad oben rechts oeffnet die Einstellungen:
 - **Startprofil**: ein gespeichertes Profil oder der zuletzt verwendete
   Zustand.
 - **Schliessen legt die App in die Leiste**, statt sie zu beenden.
+- **Meine Geraete**: welche Modelle angesteuert werden duerfen.
 
 Es laeuft immer nur eine Instanz. Ein zweiter Start, etwa aus dem Menue,
 waehrend die Anwendung im Hintergrund laeuft, oeffnet nur deren Fenster.
@@ -323,9 +375,12 @@ namentlich gesperrt und werden bei jedem Paketaufbau geprueft. Bei der
 Sharkoon-Maus lassen sich Pakete zudem nur aus einer abgeschlossenen Liste
 bekannter Kommandos bauen. Bei den Speicherriegeln ist das Sichern in den
 Flash gesperrt, ihre Adressen werden nur beim Verteilen nach dem Einschalten
-veraendert. Fuer die Maus
-GXT 923 liegt kein Protokoll vor, deshalb wird ihr nichts geschickt, statt zu
-raten.
+veraendert. Bei der Razer-Maus lassen sich Berichte ebenfalls nur aus einer
+abgeschlossenen Liste bauen, der Werkspruefmodus ihrer Firmware ist damit
+nicht erreichbar.
+
+Hinzu kommt die Geraeteauswahl: ein Geraet, das nicht ausgewaehlt ist, wird
+nicht geoeffnet und bekommt kein einziges Byte.
 
 Einzelheiten in [docs/protokolle/](docs/protokolle/).
 
@@ -340,10 +395,37 @@ Einzelheiten in [docs/protokolle/](docs/protokolle/).
 | [Trust GXT 923 YBAR](docs/protokolle/trust-ybar.html) | Stand der Kenntnis und Weg zur Unterstuetzung |
 | [Sharkoon SKILLER SGM50W](docs/protokolle/sharkoon-sgm50w.html) | Compx-Protokoll, Speicher, Tasten und Ladestation |
 | [Sharkoon SKILLER SGK50 S3](docs/protokolle/sharkoon-sgk50-s3.html) | VIA auf QMK, Werte der RGB-Matrix, Effekte |
+| [Razer Mamba Elite](docs/protokolle/razer-mamba-elite.html) | Erweiterte Matrix, Zonen, Bild aus zwanzig Farbwerten |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | Was fertig ist und was als Naechstes ansteht |
 
 PDF-Fassungen erzeugt `docs/build-pdf.sh`.
 
 ## Lizenz
 
-MIT
+GNU General Public License, Version 3 oder spaeter (GPL-3.0-or-later).
+Der vollstaendige Text steht in [LICENSE](LICENSE).
+
+    urblightning, Verwaltung der RGB-Beleuchtung unter Linux
+    Copyright (C) 2026 Niklas Urbantke
+
+    Dieses Programm ist freie Software. Sie koennen es unter den Bedingungen
+    der GNU General Public License, wie von der Free Software Foundation
+    veroeffentlicht, weitergeben und/oder veraendern, entweder gemaess
+    Version 3 der Lizenz oder, nach Ihrer Wahl, jeder spaeteren Version.
+
+    Die Veroeffentlichung erfolgt in der Hoffnung, dass es Ihnen von Nutzen
+    sein wird, aber OHNE IRGENDEINE GARANTIE, sogar ohne die implizite
+    Garantie der MARKTREIFE oder der EIGNUNG FUER EINEN BESTIMMTEN ZWECK.
+    Details in der GNU General Public License.
+
+**Warum GPL und nicht MIT:** Die Protokollkenntnis fuer die Razer-Maus, die
+MSI-Mainboards und die ENE-Speicherriegel stammt aus OpenRazer und OpenRGB,
+beide unter GPL-2.0-or-later. Der Code hier ist neu geschrieben, uebernommen
+sind Protokollangaben und Wertetabellen. Die GPL stellt sicher, dass dieses
+Wissen offen bleibt, so wie es dorthin gekommen ist. Die Herkunft jeder
+einzelnen Angabe steht in [docs/protokolle/](docs/protokolle/) und in
+[NOTICE](NOTICE).
+
+Die Wahl von Version 3 ist nicht nur Geschmack: `tao`, die Fensterschicht
+unter Tauri, steht unter Apache-2.0, und die ist mit GPL-2.0 unvereinbar,
+mit GPL-3.0 dagegen vertraeglich.

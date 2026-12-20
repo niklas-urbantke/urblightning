@@ -19,6 +19,7 @@ import {
 } from "./controls.js";
 import { createDeviceSettings } from "./device-settings.js";
 import { createEffectPicker } from "./effect-picker.js";
+import { createDevicePicker } from "./device-picker.js";
 import { createSettingsPanel } from "./settings-panel.js";
 
 /** Beschriftung der Farbfelder je Position in der Palette. */
@@ -27,7 +28,7 @@ const COLOR_LABELS = ["Farbe", "Zweite Farbe"];
 /** Effekte, bei denen sich etwas bewegt und das Tempo eine Rolle spielt. */
 const ANIMATED = ["breathing", "color_cycle", "color_breathing", "rainbow", "wave", "flash", "twinkle"];
 /** Effekte, die einzelne LEDs unterschiedlich faerben und deshalb eine Richtung haben. */
-const SPATIAL = ["rainbow", "wave", "twinkle"];
+const SPATIAL = ["rainbow", "rainbow_still", "wave", "twinkle"];
 
 export function createZoneEditor() {
   const root = element("main", { className: "workspace__main" });
@@ -39,6 +40,10 @@ export function createZoneEditor() {
     }
     if (state.view === "settings") {
       replaceChildren(root, ...createSettingsPanel(state));
+      return;
+    }
+    if (state.view === "devices") {
+      replaceChildren(root, ...createDevicePicker(state));
       return;
     }
 

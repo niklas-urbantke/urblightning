@@ -16,8 +16,8 @@
 use std::time::{Duration, Instant};
 
 use urb_core::{
-    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, EffectSettings, Error, Hsv, Result,
-    Zone,
+    Capabilities, DeviceFrame, DeviceId, DeviceInfo, DeviceKind, DeviceModel, EffectSettings, Error,
+    Hsv, ModelKey, Result, Zone,
 };
 
 use crate::driver::{DriverFactory, ProbeContext, RgbDevice};
@@ -41,7 +41,23 @@ impl DriverFactory for ViaKeyboardFactory {
         DRIVER_NAME
     }
 
+    fn models(&self) -> Vec<DeviceModel> {
+        vec![DeviceModel::usb(
+            DRIVER_NAME,
+            SHARKOON_VENDOR_ID,
+            PRODUCT_SGK50_S3,
+            "Sharkoon SKILLER SGK50 S3",
+            "Sharkoon",
+            DeviceKind::Keyboard,
+        )
+        .with_note("QMK-Firmware über VIA, 46 eigene Effekte. Einzelne Tasten lassen sich nicht färben.")]
+    }
+
     fn probe(&self, context: &ProbeContext) -> Vec<Box<dyn RgbDevice>> {
+        if !context.wants(&ModelKey::usb(DRIVER_NAME, SHARKOON_VENDOR_ID, PRODUCT_SGK50_S3)) {
+            return Vec::new();
+        }
+
         let filter = InterfaceFilter::new(SHARKOON_VENDOR_ID, PRODUCT_SGK50_S3)
             .with_usage(RAW_USAGE_PAGE, RAW_USAGE);
 

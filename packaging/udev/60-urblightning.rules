@@ -39,3 +39,10 @@ SUBSYSTEM=="usb", ATTRS{idVendor}=="145f", ATTRS{idProduct}=="030f", MODE="0660"
 # Sharkoon SKILLER SGM50W, Compx-Funkbaustein, ueber Kabel und ueber Empfaenger
 KERNEL=="hidraw*", ATTRS{idVendor}=="260d", ATTRS{idProduct}=="1124", MODE="0660", TAG+="uaccess"
 KERNEL=="hidraw*", ATTRS{idVendor}=="260d", ATTRS{idProduct}=="1125", MODE="0660", TAG+="uaccess"
+
+# Sharkoon SKILLER SGK50 S3, QMK-Tastatur ueber VIA
+KERNEL=="hidraw*", ATTRS{idVendor}=="3555", ATTRS{idProduct}=="3663", MODE="0660", TAG+="uaccess"
+
+# Razer Mamba Elite, verkabelt
+KERNEL=="hidraw*", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="006c", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="006c", MODE="0660", TAG+="uaccess"
