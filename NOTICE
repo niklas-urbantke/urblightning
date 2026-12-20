@@ -1,0 +1,100 @@
+Herkunftsnachweise fuer urblightning
+====================================
+
+urblightning steht unter der GNU General Public License, Version 3 oder
+spaeter. Der vollstaendige Text steht in LICENSE.
+
+Diese Datei fuehrt auf, woher uebernommenes Material stammt. Sie ersetzt
+keine Lizenz, sondern ergaenzt sie.
+
+
+Protokollkenntnis
+-----------------
+
+Der Code der Treiber ist neu geschrieben. Uebernommen sind Protokollangaben
+und Wertetabellen aus zwei offenen Projekten, beide unter GPL-2.0-or-later.
+Das ist der Grund, warum urblightning selbst unter der GPL steht.
+
+OpenRazer, https://github.com/openrazer/openrazer
+  Copyright (c) 2015 Tim Theede, Terri Cain und weitere
+  GPL-2.0-or-later
+
+  Daraus: Rahmen und Pruefsumme der 90-Byte-Berichte, die Kommandoklassen
+  der erweiterten Matrix, die Effektnummern, die Kennungen der Zonen und
+  die Transaktionskennung der Razer Mamba Elite.
+  Dateien: driver/razercommon.h, driver/razerchromacommon.c,
+  driver/razermouse_driver.c, daemon/openrazer_daemon/hardware/mouse.py
+  Betrifft: crates/urb-drivers/src/razer/
+
+OpenRGB, https://gitlab.com/CalcProgrammer1/OpenRGB
+  Copyright (c) Adam Honse (CalcProgrammer1) und weitere
+  GPL-2.0-or-later
+
+  Daraus: die Zonen und die Reihenfolge der Leuchtstellen der Razer Mamba
+  Elite, die Boardtabelle von MSI Mystic Light (Zonen, Onboard-Punkte,
+  Punkte an JPIPE1, Zahl der 12-Volt-Header je Produktkennung) sowie das
+  Verfahren, mit dem ENE-Speicherriegel nach dem Einschalten auf ihre
+  SMBus-Adressen verteilt werden.
+  Dateien: Controllers/RazerController/RazerDevices.cpp,
+  Controllers/RazerController/RazerController/RazerController.cpp,
+  Controllers/MSIMysticLightController/
+  Betrifft: crates/urb-drivers/src/razer/, crates/urb-drivers/src/msi/,
+  crates/urb-drivers/src/ene/
+
+Woher jede einzelne Angabe stammt, steht ausfuehrlich in den
+Protokollseiten unter docs/protokolle/.
+
+Die Protokolle der Geraete von Trust und Sharkoon sind nicht aus diesen
+Projekten uebernommen, sondern aus der jeweiligen Herstellersoftware
+gewonnen und am Geraet geprueft. Einzelheiten ebenfalls in
+docs/protokolle/.
+
+
+Gestaltung und Symbole
+----------------------
+
+urbdesign-basic, https://github.com/niklas-urbantke/urbdesign-basic
+  Theme "Aero Plasma". Liegt unveraendert unter ui/src/styles/urbdesign/
+  und als Symbolsatz in ui/src/assets/urbdesign-icons.svg.
+
+Feather Icons, https://github.com/feathericons/feather
+  Der Symbolsatz des Baukastens baut auf Feather Icons auf. Die MIT-Lizenz
+  verlangt, dass Copyright- und Lizenzhinweis erhalten bleiben. Der Text
+  stammt unveraendert aus der Datei LICENSE des Projekts:
+
+    The MIT License (MIT)
+
+    Copyright (c) 2013-2023 Cole Bemis
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+Abhaengigkeiten
+---------------
+
+Die Bibliotheken, gegen die urblightning gebaut wird, stehen durchweg unter
+freizuegigen Lizenzen: ueberwiegend MIT oder Apache-2.0, dazu Zlib,
+BSD-3-Clause, Unicode-3.0 und einige Pakete unter MPL-2.0. Keine davon
+steht unter der GPL.
+
+Zwei Pakete stehen ausschliesslich unter Apache-2.0, darunter `tao`, die
+Fensterschicht unter Tauri. Apache-2.0 ist mit GPL-2.0 unvereinbar, mit
+GPL-3.0 dagegen vertraeglich. Deshalb Version 3 und nicht Version 2.
+
+Die vollstaendige Liste mit Versionen steht in Cargo.lock und
+ui/package-lock.json.

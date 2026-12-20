@@ -43,6 +43,8 @@
           "/usr/lib/udev/rules.d/60-urblightning.rules": "../packaging/udev/60-urblightning.rules"
         }
       }
-    }
+    },
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE"
   }
 }

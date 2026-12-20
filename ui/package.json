@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Oberflaeche von urblightning",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
